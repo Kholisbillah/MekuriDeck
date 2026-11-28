@@ -1,0 +1,103 @@
+/* Hallmark v2.0.0 · clean dark minimalist flashcard UI */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #121214;
+  --text-main: #f3f3f3;
+  --text-muted: #8e8e93;
+  --text-subtle: #59595f;
+  --surface-dark: #1c1d20;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  background: var(--bg-base);
+  font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html {
+  min-width: 320px;
+  background: #121214;
+  overflow-x: clip;
+}
+body {
+  min-width: 320px;
+  margin: 0;
+  background: #121214;
+  overflow-x: clip;
+}
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+
+.app-grid {
+  background-color: #121214;
+  background-image: radial-gradient(circle, #26262a 0.8px, transparent 0.9px);
+  background-size: 24px 24px;
+}
+
+.glass {
+  background: rgba(28, 29, 32, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.card-scene { perspective: 1200px; }
+.card-flipper {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.28s ease;
+}
+.card-flipper.is-flipped { transform: rotateY(180deg); }
+.card-flipper.is-dragging { transition: none; }
+.card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-back { transform: rotateY(180deg); }
+
+@keyframes card-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-48%, 0, 0) rotate(-8deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.animate-card-enter-left {
+  animation: card-enter-left 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes specular-sweep {
+  0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+  35% { opacity: 0.35; }
+  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+
+.card-flipper.is-flipped .card-specular {
+  animation: specular-sweep 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.animate-rise { animation: rise .5s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #36363b; border-radius: 99px; }

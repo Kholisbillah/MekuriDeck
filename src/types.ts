@@ -1,0 +1,19 @@
+export type Accent = 'sage' | 'ice' | 'peach' | 'lavender' | 'sand' | 'amber' | 'slate' | 'rose';
+
+export type Flashcard = {
+  front: string;
+  back: string;
+};
+
+export type Deck = {
+  id: string;
+  title: string;
+  category: string;
+  accent: Accent;
+  sticker: string;
+  cards: Flashcard[];
+};
+
+export type StudyCard = Flashcard & {
+  originalIndex: number;
+};

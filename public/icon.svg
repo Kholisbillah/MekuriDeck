@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>MekuriDeck</title>
+  <defs>
+    <linearGradient id="pocketGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A8CEAE" />
+      <stop offset="100%" stop-color="#83AB8A" />
+    </linearGradient>
+    <linearGradient id="topRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed #121214 background -->
+  <rect width="512" height="512" fill="#121214" />
+
+  <!-- Back folder shell + top-left tab (#25272B with crisp 1px rim) -->
+  <path
+    fill="#25272B"
+    stroke="#FFFFFF"
+    stroke-opacity="0.14"
+    stroke-width="1.5"
+    d="M112 116 C94 116 80 130 80 148 L80 372 C80 390 94 404 112 404 L400 404 C418 404 432 390 432 372 L432 180 C432 162 418 148 400 148 L248 148 L224 124 C218 118 210 116 202 116 Z"
+  />
+
+  <!-- Full off-white card sheet tucked deep inside the folder (-2.5deg tilt) -->
+  <rect
+    x="124"
+    y="138"
+    width="264"
+    height="248"
+    rx="24"
+    fill="#F3F3F3"
+    transform="rotate(-2.5 256 262)"
+  />
+
+  <!-- Translucent sage-green liquid-glass front pocket -->
+  <rect x="80" y="214" width="352" height="190" rx="32" fill="url(#pocketGrad)" />
+
+  <!-- Crisp 1px top edge highlight -->
+  <rect x="108" y="214" width="296" height="1.5" rx="0.75" fill="url(#topRim)" />
+</svg>

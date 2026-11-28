@@ -1,0 +1,376 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { Check, X } from 'lucide-react';
+import { accentOptions, aiPrompt, sampleDecks } from './data';
+import { HomeView } from './HomeView';
+import { StudyView, type Answer } from './StudyView';
+import { SummaryView, type Summary } from './SummaryView';
+import { DeckModal } from './DeckModal';
+import sound from './sound';
+import { completeStudySession, getStreakState, recordStudyReview, type StreakState } from './streak';
+import type { Accent, Deck, Flashcard, StudyCard } from './types';
+
+type View = 'home' | 'study' | 'summary';
+type Modal = 'new' | 'edit' | 'card' | null;
+
+const STORAGE_KEY = 'kado-flashcards-decks';
+
+function makeId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function loadDecks(): Deck[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return sampleDecks;
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed as Deck[] : sampleDecks;
+  } catch {
+    return sampleDecks;
+  }
+}
+
+function isAccent(value: unknown): value is Accent {
+  return typeof value === 'string' && accentOptions.includes(value as Accent);
+}
+
+function parseDeck(input: unknown): Omit<Deck, 'id'> | null {
+  const source = Array.isArray(input) ? { title: 'Imported deck', cards: input } : input;
+  if (!source || typeof source !== 'object') return null;
+  const record = source as Record<string, unknown>;
+  if (!Array.isArray(record.cards)) return null;
+  const cards = record.cards.filter((card): card is Record<string, unknown> => Boolean(card) && typeof card === 'object')
+    .filter((card) => typeof card.front === 'string' && typeof card.back === 'string')
+    .map((card) => ({ front: card.front as string, back: card.back as string }));
+  if (!cards.length) return null;
+  return {
+    title: typeof record.title === 'string' && record.title.trim() ? record.title.trim() : 'Imported deck',
+    category: typeof record.category === 'string' && record.category.trim() ? record.category.trim() : 'Imported',
+    accent: isAccent(record.accent) ? record.accent : 'ice',
+    sticker: typeof record.sticker === 'string' ? record.sticker : 'folder',
+    cards,
+  };
+}
+
+function App() {
+  const [decks, setDecks] = useState<Deck[]>(loadDecks);
+  const [view, setView] = useState<View>('home');
+  const [modal, setModal] = useState<Modal>(null);
+  const [editingDeck, setEditingDeck] = useState<Deck | null>(null);
+  const [selectedDeck, setSelectedDeck] = useState<Deck | null>(null);
+  const [category, setCategory] = useState('All');
+  const [isGrid, setIsGrid] = useState(true);
+  const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState('');
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [editingCardIndex, setEditingCardIndex] = useState<number | null>(null);
+  const [studyCards, setStudyCards] = useState<StudyCard[]>([]);
+  const [studyIndex, setStudyIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [answers, setAnswers] = useState<Record<number, Answer>>({});
+  const [studyMenuOpen, setStudyMenuOpen] = useState(false);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [soundMuted, setSoundMuted] = useState(sound.isMuted);
+  const [streak, setStreak] = useState<StreakState>(() => getStreakState());
+  const sessionStartRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+  }, [decks]);
+
+  const categories = useMemo(() => ['All', ...Array.from(new Set(decks.map((deck) => deck.category).filter(Boolean)))], [decks]);
+  const visibleDecks = category === 'All' ? decks : decks.filter((deck) => deck.category === category);
+  const totalCards = decks.reduce((total, deck) => total + deck.cards.length, 0);
+  const currentCard = studyCards[studyIndex];
+  const currentStudyDeck = selectedDeck;
+
+  const startStudy = (deck: Deck, cards = deck.cards.map((card, originalIndex) => ({ ...card, originalIndex }))) => {
+    sessionStartRef.current = Date.now();
+    setSelectedDeck(deck);
+    setStudyCards(cards);
+    setStudyIndex(0);
+    setAnswers({});
+    setIsFlipped(false);
+    setStudyMenuOpen(false);
+    setSummary(null);
+    setView('study');
+  };
+
+  useEffect(() => {
+    if (view !== 'study') return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+        event.preventDefault();
+        setIsFlipped((flipped) => !flipped);
+      }
+      if (event.key === 'ArrowLeft') setStudyIndex((index) => Math.max(0, index - 1));
+      if (event.key === 'ArrowRight') setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1));
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [view, studyCards.length]);
+
+  const toggleSound = () => {
+    const nextMuted = !soundMuted;
+    sound.setMuted(nextMuted);
+    setSoundMuted(nextMuted);
+  };
+
+  const recordAnswer = (answer: Answer) => {
+    if (!currentCard || !selectedDeck) return;
+    const nextAnswers = { ...answers, [currentCard.originalIndex]: answer };
+    const nextStreak = recordStudyReview();
+    setStreak(nextStreak);
+    setAnswers(nextAnswers);
+    setIsFlipped(false);
+    if (answer === 'got') sound.playGot();
+    else sound.playMissed();
+    if (Object.keys(nextAnswers).length === studyCards.length) {
+      const missedCards = studyCards.filter((card) => nextAnswers[card.originalIndex] === 'missed');
+      setStreak(completeStudySession());
+      window.setTimeout(() => sound.playComplete(), 120);
+      setSummary({
+        deck: selectedDeck,
+        got: Object.values(nextAnswers).filter((value) => value === 'got').length,
+        missed: missedCards.length,
+        sessionCards: studyCards,
+        missedCards,
+        sessionSeconds: Math.max(1, Math.round((Date.now() - sessionStartRef.current) / 1000)),
+      });
+      setView('summary');
+      return;
+    }
+    setStudyIndex((index) => (index + 1) % studyCards.length);
+  };
+
+  const saveCard = (card: Flashcard) => {
+    if (!selectedDeck) return;
+    const cardIndex = editingCardIndex ?? selectedDeck.cards.length;
+    const nextCards = [...selectedDeck.cards];
+    nextCards[cardIndex] = card;
+    const updatedDeck = { ...selectedDeck, cards: nextCards };
+    setDecks((current) => current.map((deck) => deck.id === updatedDeck.id ? updatedDeck : deck));
+    setSelectedDeck(updatedDeck);
+    if (view === 'study') {
+      setStudyCards((current) => current.map((studyCard) => studyCard.originalIndex === cardIndex ? { ...card, originalIndex: cardIndex } : studyCard));
+    }
+    setModal(null);
+    setEditingCardIndex(null);
+  };
+
+  const deleteDeck = (deck: Deck) => {
+    if (!window.confirm(`Delete “${deck.title}”?`)) return;
+    setDecks((current) => current.filter((item) => item.id !== deck.id));
+    if (selectedDeck?.id === deck.id) {
+      setSelectedDeck(null);
+      setView('home');
+    }
+  };
+
+  const exportDeck = (deck: Deck) => {
+    const payload = JSON.stringify({ title: deck.title, category: deck.category, accent: deck.accent, sticker: deck.sticker, cards: deck.cards }, null, 2);
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${deck.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      const parsed: unknown = JSON.parse(importText);
+      const deck = parseDeck(parsed);
+      if (!deck) throw new Error('invalid');
+      const nextDeck = { ...deck, id: makeId() };
+      setDecks((current) => [nextDeck, ...current]);
+      setModal(null);
+      setImportText('');
+      setImportError('');
+    } catch {
+      setImportError('That JSON does not look like a deck yet. Check the card front and back fields.');
+    }
+  };
+
+  const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setImportText(typeof reader.result === 'string' ? reader.result : '');
+    reader.readAsText(file);
+  };
+
+  const copyPrompt = async () => {
+    await navigator.clipboard.writeText(aiPrompt);
+    setCopiedPrompt(true);
+    window.setTimeout(() => setCopiedPrompt(false), 1800);
+  };
+
+  const closeModal = () => {
+    setModal(null);
+    setImportError('');
+    setEditingCardIndex(null);
+    setEditingDeck(null);
+  };
+
+  if (view === 'study' && selectedDeck && currentCard) {
+    return (
+      <StudyView
+        deck={currentStudyDeck}
+        cards={studyCards}
+        card={currentCard}
+        index={studyIndex}
+        total={studyCards.length}
+        flipped={isFlipped}
+        answers={answers}
+        menuOpen={studyMenuOpen}
+        soundMuted={soundMuted}
+        onBack={() => setView('home')}
+        onFlip={() => { sound.playFlip(); setIsFlipped((flipped) => !flipped); }}
+        onToggleSound={toggleSound}
+        onMenu={() => setStudyMenuOpen((open) => !open)}
+        onAnswer={recordAnswer}
+        onPrevious={() => { setStudyIndex((index) => Math.max(0, index - 1)); setIsFlipped(false); }}
+        onNext={() => { setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1)); setIsFlipped(false); }}
+        onRestart={() => startStudy(selectedDeck)}
+        onShuffle={() => startStudy(selectedDeck, shuffleCards(selectedDeck.cards.map((card, originalIndex) => ({ ...card, originalIndex }))))}
+        onSwap={() => {
+          const swapped = { ...selectedDeck, cards: selectedDeck.cards.map((item) => ({ front: item.back, back: item.front })) };
+          setSelectedDeck(swapped);
+          setDecks((current) => current.map((deck) => deck.id === swapped.id ? swapped : deck));
+          setStudyCards((current) => current.map((item) => ({ ...item, front: item.back, back: item.front })));
+        }}
+        onAdd={() => { setEditingCardIndex(null); setModal('card'); }}
+        onEdit={() => { setEditingCardIndex(currentCard.originalIndex); setModal('card'); }}
+        onDelete={() => {
+          const nextCards = selectedDeck.cards.filter((_, index) => index !== currentCard.originalIndex);
+          if (!nextCards.length) { deleteDeck(selectedDeck); return; }
+          const updatedDeck = { ...selectedDeck, cards: nextCards };
+          setDecks((current) => current.map((deck) => deck.id === updatedDeck.id ? updatedDeck : deck));
+          startStudy(updatedDeck);
+        }}
+      />
+    );
+  }
+
+  if (view === 'summary' && summary) {
+    return (
+      <SummaryView
+        summary={summary}
+        streak={streak}
+        onBack={() => setView('home')}
+        onRestartAll={() => startStudy(summary.deck)}
+        onRestartSame={() => startStudy(summary.deck, summary.sessionCards)}
+        onRestartMissed={() => startStudy(summary.deck, summary.missedCards)}
+      />
+    );
+  }
+
+  return (
+    <>
+      <HomeView
+        decks={decks}
+        categories={categories}
+        selectedCategory={category}
+        totalCards={totalCards}
+        streak={streak}
+        soundMuted={soundMuted}
+        onSelectCategory={setCategory}
+        onToggleSound={toggleSound}
+        onOpenImport={() => setModal('new')}
+        onStudyDeck={(deck) => startStudy(deck)}
+        onExportDeck={(deck) => exportDeck(deck)}
+        onDeleteDeck={(deck) => deleteDeck(deck)}
+        onEditDeck={(deck) => { setEditingDeck(deck); setModal('edit'); }}
+      />
+
+      {(modal === 'new' || modal === 'edit') && (
+        <DeckModal
+          mode={modal === 'edit' ? 'edit' : 'new'}
+          deck={editingDeck ?? undefined}
+          existingCategories={categories}
+          importText={importText}
+          importError={importError}
+          copiedPrompt={copiedPrompt}
+          onTextChange={setImportText}
+          onSubmitImport={handleImport}
+          onFile={handleFile}
+          onCopyPrompt={copyPrompt}
+          onSaveDeck={(deckData) => {
+            if (deckData.id) {
+              setDecks((current) => current.map((d) => d.id === deckData.id ? { ...deckData, id: deckData.id } as Deck : d));
+            } else {
+              setDecks((current) => [{ ...deckData, id: makeId() } as Deck, ...current]);
+            }
+            closeModal();
+          }}
+          onClose={closeModal}
+        />
+      )}
+      {modal === 'card' && selectedDeck && (
+        <CardModal
+          deck={selectedDeck}
+          editingIndex={editingCardIndex}
+          onSave={saveCard}
+          onClose={closeModal}
+        />
+      )}
+    </>
+  );
+}
+
+function shuffleCards(cards: StudyCard[]): StudyCard[] {
+  const shuffled = [...cards];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function ModalShell({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center sm:p-6">
+      <div className="glass max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-[#1C1D20] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/[.08] px-5 py-4">
+          <h2 className="font-medium text-[#F3F3F3]">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 min-h-[36px] min-w-[36px] place-items-center rounded-lg text-[#8E8E93] transition hover:bg-white/[.08] hover:text-white">
+            <X size={17} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function CardModal({ deck, editingIndex, onSave, onClose }: { deck: Deck; editingIndex: number | null; onSave: (card: Flashcard) => void; onClose: () => void }) {
+  const existing = editingIndex === null ? { front: '', back: '' } : deck.cards[editingIndex];
+  const [front, setFront] = useState(existing?.front ?? '');
+  const [back, setBack] = useState(existing?.back ?? '');
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (front.trim() && back.trim()) onSave({ front: front.trim(), back: back.trim() });
+  };
+  return (
+    <ModalShell title={editingIndex === null ? 'Add a card' : 'Edit card'} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4 p-5">
+        <label className="block">
+          <span className="mb-2 block text-xs font-medium text-[#77777E]">Front</span>
+          <textarea autoFocus value={front} onChange={(event) => setFront(event.target.value)} rows={3} placeholder="Term, question, or prompt" className="w-full resize-none rounded-xl border border-white/[.1] bg-[#121214] p-3 text-sm leading-6 text-[#F3F3F3] outline-none focus:border-[#A3C9A8]/50" />
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-xs font-medium text-[#77777E]">Back</span>
+          <textarea value={back} onChange={(event) => setBack(event.target.value)} rows={4} placeholder="Definition, translation, or answer" className="w-full resize-none rounded-xl border border-white/[.1] bg-[#121214] p-3 text-sm leading-6 text-[#F3F3F3] outline-none focus:border-[#A3C9A8]/50" />
+        </label>
+        <button type="submit" disabled={!front.trim() || !back.trim()} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F3F3F3] py-3 text-sm font-semibold text-[#171719] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">
+          <Check size={16} /> Save card
+        </button>
+      </form>
+    </ModalShell>
+  );
+}
+
+export default App;
