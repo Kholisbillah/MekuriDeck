@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   useMemo,
@@ -89,16 +90,44 @@ function MiniFolder({
   );
 }
 
-function ModalShell({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+function ModalShell({
+  children,
+  onClose,
+}: {
+  children: React.ReactNode | ((handleClose: () => void) => React.ReactNode);
+  onClose: () => void;
+}) {
+  const [entered, setEntered] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const handleClose = () => {
+    if (isClosing) return;
+    setIsClosing(true);
+    window.setTimeout(onClose, 240);
+  };
+
+  const visible = entered && !isClosing;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center sm:p-6"
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm transition-opacity duration-[220ms] ease-out sm:items-center sm:p-6 ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="glass flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-[#18191C] shadow-2xl">
-        {children}
+      <div
+        className={`glass flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-[#18191C] shadow-2xl transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-3'
+        }`}
+      >
+        {typeof children === 'function' ? children(handleClose) : children}
       </div>
     </div>
   );
@@ -199,11 +228,13 @@ export function DeckModal({
 
   return (
     <ModalShell onClose={onClose}>
-      {/* Header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-4">
-        <h2 className="font-medium text-[#F3F3F3]">{modalTitle}</h2>
-        <button
-          onClick={onClose}
+      {(handleClose) => (
+        <>
+          {/* Header */}
+          <div className="flex shrink-0 items-center justify-between border-b border-white/[.08] px-5 py-4">
+            <h2 className="font-medium text-[#F3F3F3]">{modalTitle}</h2>
+            <button
+              onClick={handleClose}
           aria-label="Close"
           className="grid h-9 w-9 place-items-center rounded-lg text-[#8E8E93] transition hover:bg-white/[.08] hover:text-white"
         >
@@ -257,7 +288,6 @@ export function DeckModal({
             {/* Clean Metadata Inputs (No Stacked Labels) */}
             <div className="space-y-3">
               <input
-                autoFocus={!isEdit}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Deck title"
@@ -431,6 +461,8 @@ export function DeckModal({
             </button>
           </div>
         </form>
+      )}
+        </>
       )}
     </ModalShell>
   );
