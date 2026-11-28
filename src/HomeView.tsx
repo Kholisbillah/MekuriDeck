@@ -41,7 +41,7 @@ export function HomeView({
 
   return (
     <div className="app-grid min-h-screen text-[#F3F3F3]">
-      <main className="mx-auto max-w-5xl px-5 pt-8 pb-12 md:px-8 md:pt-12 space-y-6">
+      <main className="mx-auto max-w-5xl px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-12 md:px-8 md:pt-[calc(env(safe-area-inset-top)+1.5rem)] space-y-6">
         {/* 1. Header Row */}
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">

@@ -228,8 +228,8 @@ export function StudyView({
     : `translate3d(${dragX}px, 0, 0) rotate(${dragX / 18}deg)${flipped ? ' rotateY(180deg)' : ''}`;
 
   return (
-    <div className="app-grid min-h-screen px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-[calc(16px+env(safe-area-inset-top))] text-[#F3F3F3] sm:px-8">
-      <main className="mx-auto flex min-h-[calc(100vh-36px)] max-w-3xl flex-col">
+    <div className="app-grid h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none flex flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] text-[#F3F3F3] sm:px-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col min-h-0">
         {/* Header with liquid-glass buttons */}
         <header className="flex items-center justify-between gap-4">
           <button
@@ -406,7 +406,7 @@ export function StudyView({
         </div>
 
         {/* Clean Bottom Action Bar */}
-        <div className="mx-auto grid w-full max-w-[540px] grid-cols-[auto_1fr_1fr_auto] items-center gap-2.5 sm:gap-3">
+        <div className="mx-auto grid w-full max-w-[540px] grid-cols-[auto_1fr_1fr_auto] items-center gap-2.5 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:gap-3">
           <button
             onClick={handlePreviousClick}
             disabled={index === 0}

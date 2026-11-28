@@ -3,6 +3,18 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+html,
+body {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #121214 !important;
+  color: #F3F3F3;
+}
+
 :root {
   --bg-base: #121214;
   --text-main: #f3f3f3;
