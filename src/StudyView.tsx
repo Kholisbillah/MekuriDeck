@@ -316,19 +316,11 @@ export function StudyView({
                   <div
                     key={item.originalIndex}
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-0 flex flex-col justify-center overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#18191C] px-7 py-8 shadow-2xl transition-transform duration-200 ease-out md:px-10 sm:py-12 ${alignClasses}`}
+                    className="pointer-events-none absolute inset-0 rounded-[28px] border border-white/[0.07] bg-[#18191C] shadow-2xl transition-transform duration-200 ease-out"
                     style={{
                       transform: `translate3d(0, ${card2Y}px, 0) scale(${card2Scale})`,
                     }}
-                  >
-                    {/* Soft-blurred preview text — never peeks sharply through the rotating top card */}
-                    <p
-                      style={{ fontSize: `${frontSize}px` }}
-                      className="max-w-full break-words font-medium leading-[1.2] tracking-[-.03em] text-[#F3F3F3]/90 blur-[4px] opacity-60 transition-[filter,opacity] duration-200"
-                    >
-                      {item.front}
-                    </p>
-                  </div>
+                  />
                 );
               }
 
@@ -375,7 +367,7 @@ export function StudyView({
                     <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
                     <p
                       style={{ fontSize: `${frontSize}px` }}
-                      className="relative z-10 max-w-full break-words font-medium leading-[1.2] tracking-[-.03em] text-[#F3F3F3]"
+                      className="animate-card-text-fade-in relative z-10 max-w-full break-words font-medium leading-[1.2] tracking-[-.03em] text-[#F3F3F3]"
                     >
                       {item.front}
                     </p>
