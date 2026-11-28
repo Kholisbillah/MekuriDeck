@@ -313,21 +313,15 @@ export function StudyView({
 
               if (stackOffset === 1) {
                 return (
+                  // Blank shell only — no text rendered so kanji never peeks through the rotating top card
                   <div
                     key={item.originalIndex}
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-0 flex flex-col justify-center overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#18191C] px-7 py-8 shadow-2xl transition-transform duration-200 ease-out md:px-10 sm:py-12 ${alignClasses}`}
+                    className="pointer-events-none absolute inset-0 rounded-[28px] border border-white/[0.07] bg-[#18191C] shadow-2xl transition-transform duration-200 ease-out"
                     style={{
                       transform: `translate3d(0, ${card2Y}px, 0) scale(${card2Scale})`,
                     }}
-                  >
-                    <p
-                      style={{ fontSize: `${frontSize}px` }}
-                      className="max-w-full break-words font-medium leading-[1.2] tracking-[-.03em] text-[#F3F3F3]/90"
-                    >
-                      {item.front}
-                    </p>
-                  </div>
+                  />
                 );
               }
 
@@ -360,15 +354,10 @@ export function StudyView({
                     touchAction: 'pan-y',
                   }}
                 >
-                  {/* Front Face — card-front keeps the face at rotateY(0deg)+translateZ(1px) */}
+                  {/* Front Face — solid opaque, no opacity fade; backface-visibility hides it when flipped */}
                   <div
-                    className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses} transition-opacity duration-[280ms]`}
-                    style={{
-                      ...(swipeBorderColor ? { borderColor: swipeBorderColor } : undefined),
-                      // Failsafe: hide & mute the front face when card is flipped, so WebKit can never bleed it through
-                      opacity: flipped ? 0 : 1,
-                      pointerEvents: flipped ? 'none' : undefined,
-                    }}
+                    className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
+                    style={swipeBorderColor ? { borderColor: swipeBorderColor } : undefined}
                   >
                     {dragX !== 0 && !exitDirection && (
                       <div
@@ -385,15 +374,10 @@ export function StudyView({
                     </p>
                   </div>
 
-                  {/* Back Face — card-back keeps the face at rotateY(180deg)+translateZ(1px) */}
+                  {/* Back Face — solid opaque, no opacity fade; backface-visibility hides it when un-flipped */}
                   <div
-                    className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_20px_40px_rgba(0,0,0,0.45)] md:px-10 sm:py-12 ${alignClasses} transition-opacity duration-[280ms]`}
-                    style={{
-                      ...(swipeBorderColor ? { borderColor: swipeBorderColor } : undefined),
-                      // Failsafe: hide & mute the back face when card is not flipped
-                      opacity: flipped ? 1 : 0,
-                      pointerEvents: flipped ? undefined : 'none',
-                    }}
+                    className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_20px_40px_rgba(0,0,0,0.45)] md:px-10 sm:py-12 ${alignClasses}`}
+                    style={swipeBorderColor ? { borderColor: swipeBorderColor } : undefined}
                   >
                     {dragX !== 0 && !exitDirection && (
                       <div
