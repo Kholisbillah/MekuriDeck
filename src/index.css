@@ -61,9 +61,14 @@ button { cursor: pointer; }
   backdrop-filter: blur(18px);
 }
 
-.card-scene { perspective: 1200px; }
+.card-scene {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
 .card-flipper {
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  /* overflow:hidden must NOT be on a preserve-3d element — it flattens WebKit 3D contexts */
   transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.28s ease;
 }
 .card-flipper.is-flipped { transform: rotateY(180deg); }
@@ -71,8 +76,18 @@ button { cursor: pointer; }
 .card-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  /* Z-axis nudge prevents WebKit z-fighting between the two faces */
 }
-.card-back { transform: rotateY(180deg); }
+/* Front face sits at 0deg + 1px above the z-origin */
+.card-front {
+  transform: rotateY(0deg) translateZ(1px);
+  -webkit-transform: rotateY(0deg) translateZ(1px);
+}
+/* Back face sits at 180deg + 1px above its own z-origin */
+.card-back {
+  transform: rotateY(180deg) translateZ(1px);
+  -webkit-transform: rotateY(180deg) translateZ(1px);
+}
 
 @keyframes card-enter-left {
   from {

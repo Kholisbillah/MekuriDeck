@@ -360,14 +360,19 @@ export function StudyView({
                     touchAction: 'pan-y',
                   }}
                 >
-                  {/* Front Face */}
+                  {/* Front Face — card-front keeps the face at rotateY(0deg)+translateZ(1px) */}
                   <div
-                    className={`card-face absolute inset-0 flex flex-col justify-center overflow-hidden rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
-                    style={swipeBorderColor ? { borderColor: swipeBorderColor } : undefined}
+                    className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses} transition-opacity duration-[280ms]`}
+                    style={{
+                      ...(swipeBorderColor ? { borderColor: swipeBorderColor } : undefined),
+                      // Failsafe: hide & mute the front face when card is flipped, so WebKit can never bleed it through
+                      opacity: flipped ? 0 : 1,
+                      pointerEvents: flipped ? 'none' : undefined,
+                    }}
                   >
                     {dragX !== 0 && !exitDirection && (
                       <div
-                        className="pointer-events-none absolute inset-0 z-0"
+                        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
                         style={{ background: swipeGradient, opacity: swipeProgress }}
                       />
                     )}
@@ -380,14 +385,19 @@ export function StudyView({
                     </p>
                   </div>
 
-                  {/* Back Face */}
+                  {/* Back Face — card-back keeps the face at rotateY(180deg)+translateZ(1px) */}
                   <div
-                    className={`card-face card-back absolute inset-0 flex flex-col justify-center overflow-hidden rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_20px_40px_rgba(0,0,0,0.45)] md:px-10 sm:py-12 ${alignClasses}`}
-                    style={swipeBorderColor ? { borderColor: swipeBorderColor } : undefined}
+                    className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_20px_40px_rgba(0,0,0,0.45)] md:px-10 sm:py-12 ${alignClasses} transition-opacity duration-[280ms]`}
+                    style={{
+                      ...(swipeBorderColor ? { borderColor: swipeBorderColor } : undefined),
+                      // Failsafe: hide & mute the back face when card is not flipped
+                      opacity: flipped ? 1 : 0,
+                      pointerEvents: flipped ? undefined : 'none',
+                    }}
                   >
                     {dragX !== 0 && !exitDirection && (
                       <div
-                        className="pointer-events-none absolute inset-0 z-0"
+                        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
                         style={{ background: swipeGradient, opacity: swipeProgress }}
                       />
                     )}
