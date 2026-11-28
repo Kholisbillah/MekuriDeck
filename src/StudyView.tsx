@@ -313,15 +313,22 @@ export function StudyView({
 
               if (stackOffset === 1) {
                 return (
-                  // Blank shell only — no text rendered so kanji never peeks through the rotating top card
                   <div
                     key={item.originalIndex}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[28px] border border-white/[0.07] bg-[#18191C] shadow-2xl transition-transform duration-200 ease-out"
+                    className={`pointer-events-none absolute inset-0 flex flex-col justify-center overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#18191C] px-7 py-8 shadow-2xl transition-transform duration-200 ease-out md:px-10 sm:py-12 ${alignClasses}`}
                     style={{
                       transform: `translate3d(0, ${card2Y}px, 0) scale(${card2Scale})`,
                     }}
-                  />
+                  >
+                    {/* Soft-blurred preview text — never peeks sharply through the rotating top card */}
+                    <p
+                      style={{ fontSize: `${frontSize}px` }}
+                      className="max-w-full break-words font-medium leading-[1.2] tracking-[-.03em] text-[#F3F3F3]/90 blur-[4px] opacity-60 transition-[filter,opacity] duration-200"
+                    >
+                      {item.front}
+                    </p>
+                  </div>
                 );
               }
 
