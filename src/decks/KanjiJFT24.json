@@ -1,0 +1,27 @@
+{
+  "title": "Day 24",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "手伝います", "back": "てつだいます · membantu" },
+    { "front": "住みます", "back": "すみます · tinggal" },
+    { "front": "転勤します", "back": "てんきんします · mutasi kerja" },
+    { "front": "借ります", "back": "かります · pinjam, menyewa" },
+    { "front": "建てます", "back": "たてます · mendirikan" },
+    { "front": "運びます", "back": "はこびます · mengangkut" },
+    { "front": "探します", "back": "さがします · mencari" },
+    { "front": "見つけます", "back": "みつけます · menemukan" },
+    { "front": "払います", "back": "はらいます · membayar" },
+    { "front": "片づけます", "back": "かたづけます · membereskan" },
+    { "front": "下ろします", "back": "おろします · menurunkan (barang)" },
+    { "front": "近い", "back": "ちかい · dekat" },
+    { "front": "遠い", "back": "とおい · jauh" },
+    { "front": "狭い", "back": "せまい · sempit" },
+    { "front": "広い", "back": "ひろい · luas" },
+    { "front": "部屋", "back": "へや · kamar" },
+    { "front": "住所", "back": "じゅうしょ · alamat rumah" },
+    { "front": "家賃", "back": "やちん · biaya sewa tempat tinggal" },
+    { "front": "電気代", "back": "でんきだい · biaya listrik" },
+    { "front": "電話代", "back": "でんわだい · biaya telepon" }
+  ]
+}

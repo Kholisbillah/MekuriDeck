@@ -1,0 +1,32 @@
+{
+  "title": "Day 21",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "見学します", "back": "けんがくします · melakukan observasi" },
+    { "front": "直します", "back": "なおします · membetulkan, memperbaiki" },
+    { "front": "切ります", "back": "きります · memotong, menggunting" },
+    { "front": "押します", "back": "おします · menekan, mendorong" },
+    { "front": "急ぎます", "back": "いそぎます · bergegas" },
+    { "front": "走ります", "back": "はしります · berlari" },
+    { "front": "立ちます", "back": "たちます · berdiri" },
+    { "front": "外します", "back": "はずします · melepaskan" },
+    { "front": "呼びます", "back": "よびます · memanggil" },
+    { "front": "説明します", "back": "せつめいします · menjelaskan" },
+    { "front": "自動車", "back": "じどうしゃ · mobil" },
+    { "front": "現場", "back": "げんば · tempat kerja lapangan" },
+    { "front": "工場", "back": "こうじょう · pabrik" },
+    { "front": "道具", "back": "どうぐ · peralatan" },
+    { "front": "部品", "back": "ぶひん · partisi (mesin)" },
+    { "front": "火事", "back": "かじ · kebakaran" },
+    { "front": "説明書", "back": "せつめいしょ · lembar instruksi" },
+    { "front": "地図", "back": "ちず · peta" },
+    { "front": "工事", "back": "こうじ · kerja konstruksi" },
+    { "front": "危ない", "back": "あぶない · berbahaya" },
+    { "front": "重い", "back": "おもい · berat" },
+    { "front": "軽い", "back": "かるい · ringan" },
+    { "front": "速い", "back": "はやい · cepat" },
+    { "front": "暗い", "back": "くらい · gelap" },
+    { "front": "明るい", "back": "あかるい · terang" }
+  ]
+}

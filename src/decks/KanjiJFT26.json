@@ -1,0 +1,27 @@
+{
+  "title": "Day 26",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "習います", "back": "ならいます · mempelajari" },
+    { "front": "訪問します", "back": "ほうもんします · mengunjungi" },
+    { "front": "下げます", "back": "さげます · membungkukkan, menundukkan" },
+    { "front": "願います", "back": "ねがいます · memohon" },
+    { "front": "頑張ります", "back": "がんばります · bersemangat, melakukan yang terbaik" },
+    { "front": "速い", "back": "はやい · cepat" },
+    { "front": "深い", "back": "ふかい · dalam (deep)" },
+    { "front": "生け花", "back": "いけばな · seni merangkai bunga" },
+    { "front": "文化", "back": "ぶんか · budaya" },
+    { "front": "お祭り", "back": "おまつり · festival budaya" },
+    { "front": "お寺", "back": "おてら · kuil Buddha" },
+    { "front": "神社", "back": "じんじゃ · kuil Shinto" },
+    { "front": "茶道", "back": "さどう · upacara minum teh" },
+    { "front": "書道", "back": "しょどう · seni kaligrafi kanji" },
+    { "front": "相撲", "back": "すもう · sumo" },
+    { "front": "着物", "back": "きもの · kimono" },
+    { "front": "折り紙", "back": "おりがみ · seni lipat kertas" },
+    { "front": "手土産", "back": "てみやげ · oleh-oleh yang dibawa oleh tamu" },
+    { "front": "社会", "back": "しゃかい · masyarakat" },
+    { "front": "花見", "back": "はなみ · piknik melihat mekarnya bunga Sakura" }
+  ]
+}

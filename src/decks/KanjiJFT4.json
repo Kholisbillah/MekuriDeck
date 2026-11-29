@@ -1,0 +1,32 @@
+{
+  "title": "Day 4",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "多い", "back": "おおい · banyak" },
+    { "front": "新しい", "back": "あたらしい · baru" },
+    { "front": "大きい", "back": "おおきい · besar" },
+    { "front": "青い", "back": "あおい · biru" },
+    { "front": "近い", "back": "ちかい · dekat" },
+    { "front": "黒い", "back": "くろい · hitam" },
+    { "front": "小さい", "back": "ちいさい · kecil" },
+    { "front": "強い", "back": "つよい · kuat" },
+    { "front": "古い", "back": "ふるい · lama, kuno, lawas" },
+    { "front": "広い", "back": "ひろい · lebar" },
+    { "front": "弱い", "back": "よわい · lemah" },
+    { "front": "甘い", "back": "あまい · manis" },
+    { "front": "眠い", "back": "ねむい · mengantuk" },
+    { "front": "赤い", "back": "あかい · merah" },
+    { "front": "安い", "back": "やすい · murah" },
+    { "front": "長い", "back": "ながい · panjang" },
+    { "front": "辛い", "back": "からい · pedas" },
+    { "front": "短い", "back": "みじかい · pendek" },
+    { "front": "白い", "back": "しろい · putih" },
+    { "front": "少ない", "back": "すくない · sedikit (untuk sesuatu yang bisa dihitung)" },
+    { "front": "少し", "back": "すこし · sedikit (untuk sesuatu yang tidak bisa dihitung)" },
+    { "front": "狭い", "back": "せまい · sempit" },
+    { "front": "忙しい", "back": "いそがしい · sibuk" },
+    { "front": "難しい", "back": "むずかしい · sulit" },
+    { "front": "高い", "back": "たかい · tinggi, mahal" }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "Day 19",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "悪い", "back": "わるい · buruk, jelek" },
+    { "front": "良い", "back": "いい · bagus" },
+    { "front": "面白い", "back": "おもしろい · menarik" },
+    { "front": "新しい", "back": "あたらしい · baru" },
+    { "front": "古い", "back": "ふるい · lama, lawas" },
+    { "front": "速い", "back": "はやい · cepat" },
+    { "front": "遅い", "back": "おそい · lama, lambat" },
+    { "front": "急に", "back": "きゅうに · tiba-tiba" },
+    { "front": "電源", "back": "でんげん · arus listrik" },
+    { "front": "電話", "back": "でんわ · telepon" },
+    { "front": "電気", "back": "でんき · lampu, listrik" },
+    { "front": "電波", "back": "でんぱ · sinyal" },
+    { "front": "無料", "back": "むりょう · gratis" },
+    { "front": "有料", "back": "ゆうりょう · berbayar" },
+    { "front": "写真", "back": "しゃしん · foto" },
+    { "front": "返事", "back": "へんじ · balasan" },
+    { "front": "動画", "back": "どうが · video" },
+    { "front": "通話", "back": "つうわ · panggilan telepon" },
+    { "front": "料金", "back": "りょうきん · biaya" },
+    { "front": "止まります", "back": "とまります · berhenti" },
+    { "front": "使います", "back": "つかいます · menggunakan" },
+    { "front": "切れます", "back": "きれます · terputus" },
+    { "front": "送ります", "back": "おくります · mengirim" },
+    { "front": "足ります", "back": "たります · cukup" },
+    { "front": "教えます", "back": "おしえます · mengajari, memberitahu" }
+  ]
+}

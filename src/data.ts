@@ -1,4 +1,4 @@
-import type { Accent, Deck } from './types';
+import type { Accent } from './types';
 
 export const accentClasses: Record<Accent, { tab: string; glow: string; tint: string; line: string; backlight: string; border: string }> = {
   sage: {
@@ -68,32 +68,6 @@ export const accentClasses: Record<Accent, { tab: string; glow: string; tint: st
 };
 
 export const accentOptions: Accent[] = ['sage', 'ice', 'peach', 'lavender', 'sand', 'amber', 'slate', 'rose'];
-
-export const starterDeck: Deck = {
-  id: 'kotoba-jft-bab-14',
-  title: 'Kotoba JFT Bab 14',
-  category: 'Kotoba',
-  accent: 'sage',
-  sticker: 'book',
-  cards: [
-    { front: '予約', back: 'yoyaku · reservasi' },
-    { front: '間に合う', back: 'maniau · tepat waktu' },
-    { front: '都合', back: 'tsugou · keadaan / waktu yang cocok' },
-    { front: '予定', back: 'yotei · rencana / jadwal' },
-    { front: '連絡する', back: 'renraku suru · menghubungi' },
-    { front: '変更', back: 'henkou · perubahan' },
-    { front: '忘れ物', back: 'wasuremono · barang yang tertinggal' },
-    { front: '確認する', back: 'kakunin suru · memastikan / memeriksa' },
-    { front: '必要', back: 'hitsuyou · perlu / dibutuhkan' },
-    { front: '参加する', back: 'sanka suru · berpartisipasi' },
-  ],
-};
-
-export const sampleDecks: Deck[] = [
-  starterDeck,
-  { id: 'daily-phrases', title: 'Daily phrases', category: 'Japanese', accent: 'ice', sticker: 'sparkles', cards: [{ front: 'おはよう', back: 'Good morning' }, { front: 'ありがとう', back: 'Thank you' }, { front: 'またね', back: 'See you' }, { front: '大丈夫', back: "It's okay" }] },
-  { id: 'travel-essentials', title: 'Travel essentials', category: 'Travel', accent: 'peach', sticker: 'compass', cards: [{ front: 'Where is the station?', back: '駅はどこですか？' }, { front: 'One ticket, please.', back: '切符を一枚ください。' }, { front: 'How much is it?', back: 'いくらですか？' }] },
-];
 
 export const aiPrompt = `Create a flashcard deck as valid JSON only. Use this exact shape:
 {

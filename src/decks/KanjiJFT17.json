@@ -1,0 +1,32 @@
+{
+  "title": "Day 17",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "卒業式", "back": "そつぎょうしき · upacara kelulusan" },
+    { "front": "結婚式", "back": "けっこんしき · upacara pernikahan" },
+    { "front": "忘年会", "back": "ぼうねんかい · pesta akhir tahun" },
+    { "front": "新年会", "back": "しんねんかい · pesta awal tahun" },
+    { "front": "送別会", "back": "そうべつかい · pesta perpisahan" },
+    { "front": "飲み会", "back": "のみかい · acara minum bersama" },
+    { "front": "招待状", "back": "しょうたいじょう · surat undangan" },
+    { "front": "祝い", "back": "おいわい · perayaan" },
+    { "front": "祭り", "back": "まつり · festival budaya Jepang" },
+    { "front": "着物", "back": "きもの · kimono" },
+    { "front": "誕生日", "back": "たんじょうび · hari ulang tahun" },
+    { "front": "連休", "back": "れんきゅう · libur panjang" },
+    { "front": "お正月", "back": "おしょうがつ · tahun baru" },
+    { "front": "時計", "back": "とけい · jam" },
+    { "front": "喫茶店", "back": "きっさてん · kafe" },
+    { "front": "お客さん", "back": "おきゃくさん · tamu" },
+    { "front": "楽しい", "back": "たのしい · menyenangkan" },
+    { "front": "特別", "back": "とくべつ · spesial" },
+    { "front": "出産", "back": "しゅっさん · kelahiran bayi" },
+    { "front": "行います", "back": "おこないます · menyelenggarakan" },
+    { "front": "お祝いします / 祝います", "back": "おいわいします / いわいます · merayakan" },
+    { "front": "過ごします", "back": "すごします · melalui, menghabiskan (waktu)" },
+    { "front": "招待します", "back": "しょうたいします · mengundang" },
+    { "front": "遅れます", "back": "おくれます · terlambat" },
+    { "front": "伝えます", "back": "つたえます · menyampaikan pesan" }
+  ]
+}

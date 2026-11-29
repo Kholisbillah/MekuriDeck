@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
-import { accentOptions, aiPrompt, sampleDecks } from './data';
+import { accentOptions, aiPrompt } from './data';
 import { HomeView } from './HomeView';
 import { StudyView, type Answer } from './StudyView';
 import { SummaryView, type Summary } from './SummaryView';
@@ -13,6 +13,12 @@ type View = 'home' | 'study' | 'summary';
 type Modal = 'new' | 'edit' | 'card' | null;
 
 const STORAGE_KEY = 'kado-flashcards-decks';
+const DELETED_BUNDLED_KEY = 'kado-deleted-bundled-decks';
+
+const bundledDeckModules = import.meta.glob('./decks/*.json', { eager: true }) as Record<
+  string,
+  { default?: unknown } | unknown
+>;
 
 function makeId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -20,14 +26,41 @@ function makeId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+function getBundledDecks(): Deck[] {
+  const result: Deck[] = [];
+  for (const [path, mod] of Object.entries(bundledDeckModules)) {
+    const raw = mod && typeof mod === 'object' && 'default' in mod ? (mod as { default: unknown }).default : mod;
+    const parsed = parseDeck(raw);
+    if (!parsed) continue;
+    const fileName = path.split('/').pop()?.replace(/\.json$/i, '') ?? makeId();
+    result.push({ ...parsed, id: `bundled-${fileName}` });
+  }
+  return result;
+}
+
+function loadDeletedBundledIds(): string[] {
+  try {
+    const saved = localStorage.getItem(DELETED_BUNDLED_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 function loadDecks(): Deck[] {
+  const bundled = getBundledDecks();
+  const deletedIds = new Set(loadDeletedBundledIds());
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return sampleDecks;
-    const parsed: unknown = JSON.parse(saved);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed as Deck[] : sampleDecks;
+    const stored: Deck[] = saved ? (JSON.parse(saved) as Deck[]) : [];
+    const validStored = Array.isArray(stored) ? stored : [];
+    const existingIds = new Set(validStored.map((deck) => deck.id));
+    const newBundled = bundled.filter((deck) => !existingIds.has(deck.id) && !deletedIds.has(deck.id));
+    return [...validStored, ...newBundled];
   } catch {
-    return sampleDecks;
+    return bundled.filter((deck) => !deletedIds.has(deck.id));
   }
 }
 
@@ -165,6 +198,16 @@ function App() {
 
   const deleteDeck = (deck: Deck) => {
     if (!window.confirm(`Delete “${deck.title}”?`)) return;
+    if (deck.id.startsWith('bundled-')) {
+      try {
+        const deleted = loadDeletedBundledIds();
+        if (!deleted.includes(deck.id)) {
+          localStorage.setItem(DELETED_BUNDLED_KEY, JSON.stringify([...deleted, deck.id]));
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
     setDecks((current) => current.filter((item) => item.id !== deck.id));
     if (selectedDeck?.id === deck.id) {
       setSelectedDeck(null);

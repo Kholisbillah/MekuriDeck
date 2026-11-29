@@ -1,0 +1,32 @@
+{
+  "title": "Day 27",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "怒ります", "back": "おこります · marah" },
+    { "front": "反対します", "back": "はんたいします · menentang, tidak setuju" },
+    { "front": "調べます", "back": "しらべます · mencari informasi, memeriksa informasi" },
+    { "front": "下がります", "back": "さがります · turun" },
+    { "front": "席を外します", "back": "せきをはずします · meninggalkan tempat" },
+    { "front": "修正します", "back": "しゅうせいします · melakukan revisi" },
+    { "front": "説明します", "back": "せつめいします · menjelaskan" },
+    { "front": "守ります", "back": "まもります · mematuhi, menjaga" },
+    { "front": "遅刻します", "back": "ちこくします · terlambat" },
+    { "front": "首を切ります", "back": "くびをきります · memecat" },
+    { "front": "詳しい", "back": "くわしい · detail, teliti" },
+    { "front": "場合", "back": "ばあい · apabila" },
+    { "front": "理由", "back": "りゆう · alasan" },
+    { "front": "人間関係", "back": "にんげんかんけい · hubungan antarmanusia" },
+    { "front": "職場", "back": "しょくば · tempat kerja" },
+    { "front": "お知らせ", "back": "おしらせ · pengumuman" },
+    { "front": "本社", "back": "ほんしゃ · kantor pusat" },
+    { "front": "支店", "back": "してん · kantor cabang" },
+    { "front": "担当者", "back": "たんとうしゃ · penanggung jawab" },
+    { "front": "意見", "back": "いけん · pendapat" },
+    { "front": "外出", "back": "がいしゅつ · pergi keluar" },
+    { "front": "不在", "back": "ふざい · absen" },
+    { "front": "許可", "back": "きょか · ijin" },
+    { "front": "規則", "back": "きそく · peraturan" },
+    { "front": "原因", "back": "げんいん · penyebab" }
+  ]
+}

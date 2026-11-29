@@ -1,0 +1,27 @@
+{
+  "title": "Day 3",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "明日", "back": "あした · besok" },
+    { "front": "来月", "back": "らいげつ · bulan depan" },
+    { "front": "今月", "back": "こんげつ · bulan ini" },
+    { "front": "先月", "back": "せんげつ · bulan lalu" },
+    { "front": "今日", "back": "きょう · hari ini" },
+    { "front": "昨日", "back": "きのう · kemarin" },
+    { "front": "夜", "back": "よる · malam" },
+    { "front": "今晩", "back": "こんばん · malam ini" },
+    { "front": "来週", "back": "らいしゅう · minggu depan" },
+    { "front": "今週", "back": "こんしゅう · minggu ini" },
+    { "front": "先週", "back": "せんしゅう · minggu lalu" },
+    { "front": "朝", "back": "あさ · pagi" },
+    { "front": "毎日", "back": "まいにち · setiap hari" },
+    { "front": "毎晩", "back": "まいばん · setiap malam" },
+    { "front": "毎朝", "back": "まいあさ · setiap pagi" },
+    { "front": "昼", "back": "ひる · siang" },
+    { "front": "今朝", "back": "けさ · tadi pagi" },
+    { "front": "来年", "back": "らいねん · tahun depan" },
+    { "front": "今年", "back": "ことし · tahun ini" },
+    { "front": "去年", "back": "きょねん · tahun lalu" }
+  ]
+}

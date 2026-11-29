@@ -1,0 +1,32 @@
+{
+  "title": "Day 25",
+  "category": "Kanji JFT",
+  "color": "sage",
+  "cards": [
+    { "front": "間に合います", "back": "まにあいます · on time, keburu waktunya" },
+    { "front": "起こします", "back": "おこします · membangunkan" },
+    { "front": "作ります", "back": "つくります · membuat" },
+    { "front": "働きます", "back": "はたらきます · bekerja" },
+    { "front": "要ります", "back": "いります · memerlukan" },
+    { "front": "運転します", "back": "うんてんします · menyetir" },
+    { "front": "捨てます", "back": "すてます · membuang" },
+    { "front": "掃除します", "back": "そうじします · membersihkan" },
+    { "front": "片づけます", "back": "かたづけます · membereskan" },
+    { "front": "忘れます", "back": "わすれます · lupa" },
+    { "front": "運動します", "back": "うんどうします · berolahraga" },
+    { "front": "乗ります", "back": "のります · naik" },
+    { "front": "寝ます", "back": "ねます · tidur" },
+    { "front": "忙しい", "back": "いそがしい · sibuk" },
+    { "front": "暇", "back": "ひま · senggang" },
+    { "front": "必要", "back": "ひつよう · diperlukan" },
+    { "front": "押し入れ", "back": "おしいれ · lemari dinding" },
+    { "front": "八百屋", "back": "やおや · toko sayur" },
+    { "front": "弁当", "back": "べんとう · nasi bekal" },
+    { "front": "週末", "back": "しゅうまつ · akhir pekan" },
+    { "front": "洗濯物", "back": "せんたくもの · cucian" },
+    { "front": "料理", "back": "りょうり · masakan" },
+    { "front": "風呂場", "back": "ふろば · kamar mandi" },
+    { "front": "時間", "back": "じかん · waktu" },
+    { "front": "生活", "back": "せいかつ · kehidupan" }
+  ]
+}
