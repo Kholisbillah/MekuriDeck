@@ -235,7 +235,7 @@ function App() {
         onPrevious={() => { setStudyIndex((index) => Math.max(0, index - 1)); setIsFlipped(false); }}
         onNext={() => { setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1)); setIsFlipped(false); }}
         onRestart={() => startStudy(selectedDeck)}
-        onShuffle={() => startStudy(selectedDeck, shuffleCards(selectedDeck.cards.map((card, originalIndex) => ({ ...card, originalIndex }))))}
+        onShuffle={() => startStudy(selectedDeck, shuffleCards(studyCards))}
         onSwap={() => {
           const swapped = { ...selectedDeck, cards: selectedDeck.cards.map((item) => ({ front: item.back, back: item.front })) };
           setSelectedDeck(swapped);
