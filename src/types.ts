@@ -12,6 +12,7 @@ export type Deck = {
   accent: Accent;
   sticker: string;
   cards: Flashcard[];
+  lastOpenedAt?: number;
 };
 
 export type StudyCard = Flashcard & {

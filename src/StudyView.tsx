@@ -69,7 +69,9 @@ interface StudyViewProps {
   onAnswer: (answer: Answer) => void;
   onPrevious: () => void;
   onNext: () => void;
-  onRestart: () => void;
+  onRestartSession: () => void;
+  onRestartFullDeck: () => void;
+  isSubsetSession: boolean;
   onShuffle: () => void;
   onSwap: () => void;
   onAdd: () => void;
@@ -94,7 +96,9 @@ export function StudyView({
   onAnswer,
   onPrevious,
   onNext,
-  onRestart,
+  onRestartSession,
+  onRestartFullDeck,
+  isSubsetSession,
   onShuffle,
   onSwap,
   onAdd,
@@ -270,7 +274,9 @@ export function StudyView({
                   fontSizeLabel={flipped ? 'Back font size' : 'Front font size'}
                   onChangeTextAlign={handleTextAlignChange}
                   onChangeFontSize={flipped ? handleBackFontSizeChange : handleFrontFontSizeChange}
-                  onRestart={onRestart}
+                  onRestartSession={onRestartSession}
+                  onRestartFullDeck={onRestartFullDeck}
+                  isSubsetSession={isSubsetSession}
                   onShuffle={onShuffle}
                   onSwap={onSwap}
                   onAdd={onAdd}
@@ -447,7 +453,9 @@ function StudyMenu({
   fontSizeLabel,
   onChangeTextAlign,
   onChangeFontSize,
-  onRestart,
+  onRestartSession,
+  onRestartFullDeck,
+  isSubsetSession,
   onShuffle,
   onSwap,
   onAdd,
@@ -459,7 +467,9 @@ function StudyMenu({
   fontSizeLabel: string;
   onChangeTextAlign: (align: TextAlign) => void;
   onChangeFontSize: (size: number) => void;
-  onRestart: () => void;
+  onRestartSession: () => void;
+  onRestartFullDeck: () => void;
+  isSubsetSession: boolean;
   onShuffle: () => void;
   onSwap: () => void;
   onAdd: () => void;
@@ -467,7 +477,12 @@ function StudyMenu({
   onDelete: () => void;
 }) {
   const actions = [
-    { label: 'Restart set', icon: RotateCcw, action: onRestart },
+    ...(isSubsetSession
+      ? [
+          { label: 'Restart this set', icon: RotateCcw, action: onRestartSession },
+          { label: 'Restart full deck', icon: RotateCcw, action: onRestartFullDeck },
+        ]
+      : [{ label: 'Restart set', icon: RotateCcw, action: onRestartFullDeck }]),
     { label: 'Shuffle set', icon: Shuffle, action: onShuffle },
     { label: 'Swap front / back', icon: ArrowLeftRight, action: onSwap },
     { label: 'Add card', icon: Plus, action: onAdd },

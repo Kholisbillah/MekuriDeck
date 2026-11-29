@@ -119,8 +119,11 @@ function App() {
   const currentStudyDeck = selectedDeck;
 
   const startStudy = (deck: Deck, cards = deck.cards.map((card, originalIndex) => ({ ...card, originalIndex }))) => {
-    sessionStartRef.current = Date.now();
-    setSelectedDeck(deck);
+    const now = Date.now();
+    sessionStartRef.current = now;
+    const touchedDeck = { ...deck, lastOpenedAt: now };
+    setDecks((current) => current.map((item) => item.id === deck.id ? { ...item, lastOpenedAt: now } : item));
+    setSelectedDeck(touchedDeck);
     setStudyCards(cards);
     setStudyIndex(0);
     setAnswers({});
@@ -282,7 +285,9 @@ function App() {
           onAnswer={recordAnswer}
           onPrevious={() => { setStudyIndex((index) => Math.max(0, index - 1)); setIsFlipped(false); }}
           onNext={() => { setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1)); setIsFlipped(false); }}
-          onRestart={() => startStudy(selectedDeck)}
+          onRestartSession={() => startStudy(selectedDeck, studyCards)}
+          onRestartFullDeck={() => startStudy(selectedDeck)}
+          isSubsetSession={studyCards.length < selectedDeck.cards.length}
           onShuffle={() => startStudy(selectedDeck, shuffleCards(studyCards))}
           onSwap={() => {
             const swapped = { ...selectedDeck, cards: selectedDeck.cards.map((item) => ({ front: item.back, back: item.front })) };

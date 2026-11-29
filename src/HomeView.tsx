@@ -1,7 +1,33 @@
-import { Plus, Volume2, VolumeX, Folder, Flame } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, Check, Flame, Folder, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
+import { accentOptions } from './data';
 import { GlassFolder } from './GlassFolder';
 import type { Deck } from './types';
 import type { StreakState } from './streak';
+
+type SortOption = 'alpha' | 'recent' | 'color';
+
+const SORT_STORAGE_KEY = 'kado-deck-sort';
+
+const SORT_OPTIONS: { value: SortOption; label: string; shortLabel: string }[] = [
+  { value: 'alpha', label: 'Alphabetical', shortLabel: 'A–Z' },
+  { value: 'recent', label: 'Last opened', shortLabel: 'Recent' },
+  { value: 'color', label: 'Color', shortLabel: 'Color' },
+];
+
+function loadSortOption(): SortOption {
+  try {
+    const saved = localStorage.getItem(SORT_STORAGE_KEY);
+    if (saved === 'alpha' || saved === 'recent' || saved === 'color') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'alpha';
+}
+
+function compareAlpha(a: Deck, b: Deck): number {
+  return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
+}
 
 interface HomeViewProps {
   decks: Deck[];
@@ -34,10 +60,54 @@ export function HomeView({
   onDeleteDeck,
   onEditDeck,
 }: HomeViewProps) {
-  const visibleDecks =
-    selectedCategory === 'All'
-      ? decks
-      : decks.filter((deck) => deck.category === selectedCategory);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>(loadSortOption);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!sortMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target as Node)) {
+        setSortMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [sortMenuOpen]);
+
+  const handleSortChange = (next: SortOption) => {
+    setSortBy(next);
+    setSortMenuOpen(false);
+    try {
+      localStorage.setItem(SORT_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const activeSortLabel = SORT_OPTIONS.find((opt) => opt.value === sortBy)?.shortLabel ?? 'A–Z';
+
+  const visibleDecks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = decks.filter((deck) => {
+      if (selectedCategory !== 'All' && deck.category !== selectedCategory) return false;
+      if (!q) return true;
+      return deck.title.toLowerCase().includes(q) || deck.category.toLowerCase().includes(q);
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'recent') {
+        const diff = (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0);
+        return diff !== 0 ? diff : compareAlpha(a, b);
+      }
+      if (sortBy === 'color') {
+        const colorDiff = accentOptions.indexOf(a.accent) - accentOptions.indexOf(b.accent);
+        return colorDiff !== 0 ? colorDiff : compareAlpha(a, b);
+      }
+      return compareAlpha(a, b);
+    });
+  }, [decks, selectedCategory, searchQuery, sortBy]);
 
   return (
     <div className="app-grid min-h-screen text-[#F3F3F3]">
@@ -89,7 +159,71 @@ export function HomeView({
           </div>
         </header>
 
-        {/* 2. Glassmorphism Category Filter Pills */}
+        {/* 2. Compact Search & Sort Bar */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6E6E75]"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search decks…"
+              aria-label="Search decks"
+              className="h-10 w-full rounded-xl border border-white/[0.1] bg-white/[0.04] pl-9 pr-9 text-sm text-[#F3F3F3] placeholder-[#6E6E75] outline-none backdrop-blur-md transition focus:border-white/25 focus:bg-white/[0.06]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-lg text-[#8E8E93] transition hover:bg-white/[0.08] hover:text-white"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          <div ref={sortMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setSortMenuOpen((open) => !open)}
+              aria-label="Sort decks"
+              aria-expanded={sortMenuOpen}
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-[#D5D5D8] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
+            >
+              <ArrowUpDown size={13} className="text-[#8E8E93]" />
+              <span>{activeSortLabel}</span>
+            </button>
+
+            {sortMenuOpen && (
+              <div className="absolute right-0 top-12 z-30 w-44 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sortBy === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => handleSortChange(option.value)}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
+                        active
+                          ? 'bg-white/[0.1] font-medium text-[#F3F3F3]'
+                          : 'text-[#B5B5BC] hover:bg-white/[0.06] hover:text-white'
+                      }`}
+                    >
+                      <span>{option.label}</span>
+                      {active && <Check size={14} className="text-[#A3C9A8]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Glassmorphism Category Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categories.map((item) => {
             const isSelected = selectedCategory === item;
@@ -127,12 +261,25 @@ export function HomeView({
         ) : (
           <div className="glass rounded-3xl px-6 py-16 text-center">
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.07] text-[#A3C9A8]">
-              <Folder size={22} />
+              {searchQuery.trim() ? <Search size={20} /> : <Folder size={22} />}
             </div>
-            <h2 className="mt-4 text-base font-medium">No decks here yet</h2>
+            <h2 className="mt-4 text-base font-medium">
+              {searchQuery.trim() ? 'No matching decks' : 'No decks here yet'}
+            </h2>
             <p className="mt-1 text-xs text-[#8E8E93]">
-              Import a JSON deck to start building your library.
+              {searchQuery.trim()
+                ? 'Try a different keyword or clear your search.'
+                : 'Import a JSON deck to start building your library.'}
             </p>
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="mt-4 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-[#F3F3F3] transition hover:bg-white/[0.1]"
+              >
+                Clear search
+              </button>
+            )}
           </div>
         )}
       </main>
