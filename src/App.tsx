@@ -153,7 +153,11 @@ function App() {
     setDecks((current) => current.map((deck) => deck.id === updatedDeck.id ? updatedDeck : deck));
     setSelectedDeck(updatedDeck);
     if (view === 'study') {
-      setStudyCards((current) => current.map((studyCard) => studyCard.originalIndex === cardIndex ? { ...card, originalIndex: cardIndex } : studyCard));
+      if (editingCardIndex === null) {
+        setStudyCards((current) => [...current, { ...card, originalIndex: cardIndex }]);
+      } else {
+        setStudyCards((current) => current.map((studyCard) => studyCard.originalIndex === cardIndex ? { ...card, originalIndex: cardIndex } : studyCard));
+      }
     }
     setModal(null);
     setEditingCardIndex(null);
@@ -217,41 +221,51 @@ function App() {
 
   if (view === 'study' && selectedDeck && currentCard) {
     return (
-      <StudyView
-        deck={currentStudyDeck}
-        cards={studyCards}
-        card={currentCard}
-        index={studyIndex}
-        total={studyCards.length}
-        flipped={isFlipped}
-        answers={answers}
-        menuOpen={studyMenuOpen}
-        soundMuted={soundMuted}
-        onBack={() => setView('home')}
-        onFlip={() => { sound.playFlip(); setIsFlipped((flipped) => !flipped); }}
-        onToggleSound={toggleSound}
-        onMenu={() => setStudyMenuOpen((open) => !open)}
-        onAnswer={recordAnswer}
-        onPrevious={() => { setStudyIndex((index) => Math.max(0, index - 1)); setIsFlipped(false); }}
-        onNext={() => { setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1)); setIsFlipped(false); }}
-        onRestart={() => startStudy(selectedDeck)}
-        onShuffle={() => startStudy(selectedDeck, shuffleCards(studyCards))}
-        onSwap={() => {
-          const swapped = { ...selectedDeck, cards: selectedDeck.cards.map((item) => ({ front: item.back, back: item.front })) };
-          setSelectedDeck(swapped);
-          setDecks((current) => current.map((deck) => deck.id === swapped.id ? swapped : deck));
-          setStudyCards((current) => current.map((item) => ({ ...item, front: item.back, back: item.front })));
-        }}
-        onAdd={() => { setEditingCardIndex(null); setModal('card'); }}
-        onEdit={() => { setEditingCardIndex(currentCard.originalIndex); setModal('card'); }}
-        onDelete={() => {
-          const nextCards = selectedDeck.cards.filter((_, index) => index !== currentCard.originalIndex);
-          if (!nextCards.length) { deleteDeck(selectedDeck); return; }
-          const updatedDeck = { ...selectedDeck, cards: nextCards };
-          setDecks((current) => current.map((deck) => deck.id === updatedDeck.id ? updatedDeck : deck));
-          startStudy(updatedDeck);
-        }}
-      />
+      <>
+        <StudyView
+          deck={currentStudyDeck}
+          cards={studyCards}
+          card={currentCard}
+          index={studyIndex}
+          total={studyCards.length}
+          flipped={isFlipped}
+          answers={answers}
+          menuOpen={studyMenuOpen}
+          soundMuted={soundMuted}
+          onBack={() => setView('home')}
+          onFlip={() => { sound.playFlip(); setIsFlipped((flipped) => !flipped); }}
+          onToggleSound={toggleSound}
+          onMenu={() => setStudyMenuOpen((open) => !open)}
+          onAnswer={recordAnswer}
+          onPrevious={() => { setStudyIndex((index) => Math.max(0, index - 1)); setIsFlipped(false); }}
+          onNext={() => { setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1)); setIsFlipped(false); }}
+          onRestart={() => startStudy(selectedDeck)}
+          onShuffle={() => startStudy(selectedDeck, shuffleCards(studyCards))}
+          onSwap={() => {
+            const swapped = { ...selectedDeck, cards: selectedDeck.cards.map((item) => ({ front: item.back, back: item.front })) };
+            setSelectedDeck(swapped);
+            setDecks((current) => current.map((deck) => deck.id === swapped.id ? swapped : deck));
+            setStudyCards((current) => current.map((item) => ({ ...item, front: item.back, back: item.front })));
+          }}
+          onAdd={() => { setStudyMenuOpen(false); setEditingCardIndex(null); setModal('card'); }}
+          onEdit={() => { setStudyMenuOpen(false); setEditingCardIndex(currentCard.originalIndex); setModal('card'); }}
+          onDelete={() => {
+            const nextCards = selectedDeck.cards.filter((_, index) => index !== currentCard.originalIndex);
+            if (!nextCards.length) { deleteDeck(selectedDeck); return; }
+            const updatedDeck = { ...selectedDeck, cards: nextCards };
+            setDecks((current) => current.map((deck) => deck.id === updatedDeck.id ? updatedDeck : deck));
+            startStudy(updatedDeck);
+          }}
+        />
+        {modal === 'card' && (
+          <CardModal
+            deck={selectedDeck}
+            editingIndex={editingCardIndex}
+            onSave={saveCard}
+            onClose={closeModal}
+          />
+        )}
+      </>
     );
   }
 
