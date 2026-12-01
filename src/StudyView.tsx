@@ -34,7 +34,7 @@ function loadTextAlign(): TextAlign {
   } catch {
     // ignore storage errors
   }
-  return 'center';
+  return 'left';
 }
 
 function loadFontSize(key: string, fallback: number): number {

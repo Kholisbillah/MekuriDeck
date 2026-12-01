@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mekurideck-v20';
+const CACHE_NAME = 'mekurideck-v21';
 const APP_SHELL = [
   '/',
   '/index.html',
