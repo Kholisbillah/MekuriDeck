@@ -445,6 +445,11 @@ function App() {
     setEditingDeck(null);
   };
 
+  const handleEditDeck = useCallback((deck: Deck) => {
+    setEditingDeck(deck);
+    setModal('edit');
+  }, []);
+
   if (view === 'study' && selectedDeck && currentCard) {
     return (
       <>
@@ -496,11 +501,6 @@ function App() {
       </>
     );
   }
-
-  const handleEditDeck = useCallback((deck: Deck) => {
-    setEditingDeck(deck);
-    setModal('edit');
-  }, []);
 
   if (view === 'summary' && summary) {
     return (

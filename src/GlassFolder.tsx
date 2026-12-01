@@ -19,56 +19,56 @@ export const folderThemes: Record<
   sage: {
     backShell: 'bg-[#213527]',
     tab: 'bg-[#294231]',
-    frontFlap: 'bg-gradient-to-b from-[#34533D]/92 via-[#2A4332]/96 to-[#1F3325]',
+    frontFlap: 'bg-gradient-to-b from-[#395B43] via-[#2A4332] to-[#1D3023]',
     glow: 'rgba(163, 201, 168, 0.22)',
     pillBorder: 'border-[#A3C9A8]/30',
   },
   ice: {
     backShell: 'bg-[#1E2E42]',
     tab: 'bg-[#263A53]',
-    frontFlap: 'bg-gradient-to-b from-[#2E4A6E]/92 via-[#233B58]/96 to-[#192A40]',
+    frontFlap: 'bg-gradient-to-b from-[#35547B] via-[#243C5A] to-[#18283D]',
     glow: 'rgba(158, 197, 229, 0.22)',
     pillBorder: 'border-[#9EC5E5]/30',
   },
   peach: {
     backShell: 'bg-[#3A261F]',
     tab: 'bg-[#483027]',
-    frontFlap: 'bg-gradient-to-b from-[#5C3B30]/92 via-[#4A2F26]/96 to-[#33201A]',
+    frontFlap: 'bg-gradient-to-b from-[#664337] via-[#4B3027] to-[#321F19]',
     glow: 'rgba(232, 180, 154, 0.22)',
     pillBorder: 'border-[#E8B49A]/30',
   },
   lavender: {
     backShell: 'bg-[#2E2445]',
     tab: 'bg-[#3A2E57]',
-    frontFlap: 'bg-gradient-to-b from-[#4A3B70]/92 via-[#3B2F5A]/96 to-[#281F3E]',
+    frontFlap: 'bg-gradient-to-b from-[#53437D] via-[#3C305C] to-[#271E3D]',
     glow: 'rgba(190, 179, 229, 0.22)',
     pillBorder: 'border-[#BEB3E5]/30',
   },
   sand: {
     backShell: 'bg-[#373020]',
     tab: 'bg-[#463D29]',
-    frontFlap: 'bg-gradient-to-b from-[#584D34]/92 via-[#473E2A]/96 to-[#322B1D]',
+    frontFlap: 'bg-gradient-to-b from-[#62563A] via-[#483F2B] to-[#302A1C]',
     glow: 'rgba(223, 207, 166, 0.22)',
     pillBorder: 'border-[#DFCFA6]/30',
   },
   amber: {
     backShell: 'bg-[#3D3010]',
     tab: 'bg-[#4E3D14]',
-    frontFlap: 'bg-gradient-to-b from-[#634E1A]/92 via-[#503F14]/96 to-[#382C0D]',
+    frontFlap: 'bg-gradient-to-b from-[#6E571E] via-[#514015] to-[#362A0D]',
     glow: 'rgba(229, 198, 135, 0.22)',
     pillBorder: 'border-[#E5C687]/30',
   },
   slate: {
     backShell: 'bg-[#1E2635]',
     tab: 'bg-[#283144]',
-    frontFlap: 'bg-gradient-to-b from-[#2F3E56]/92 via-[#253246]/96 to-[#1A2333]',
+    frontFlap: 'bg-gradient-to-b from-[#364762] via-[#263348] to-[#192231]',
     glow: 'rgba(148, 163, 184, 0.22)',
     pillBorder: 'border-[#94A3B8]/30',
   },
   rose: {
     backShell: 'bg-[#3A1F27]',
     tab: 'bg-[#4A2733]',
-    frontFlap: 'bg-gradient-to-b from-[#5C3140]/92 via-[#4A2733]/96 to-[#331D24]',
+    frontFlap: 'bg-gradient-to-b from-[#663747] via-[#4B2834] to-[#321C23]',
     glow: 'rgba(226, 154, 154, 0.22)',
     pillBorder: 'border-[#E29A9A]/30',
   },
@@ -127,15 +127,23 @@ export const GlassFolder = memo(function GlassFolder({ deck, index, session, onS
             <div className="absolute inset-x-3.5 top-1.5 h-[40%] rounded-xl bg-[#F3F3F3]/90 transition-transform duration-200 group-hover:-translate-y-1" />
           </div>
 
-          {/* 3. Frosted-look Front Flap (pure CSS gradients — zero backdrop-filter GPU cost) */}
+          {/* 3. Frosted-look Front Flap (pure CSS gradients + soft diffused sheen — zero backdrop-filter GPU cost) */}
           <div
-            className={`absolute inset-x-0 bottom-0 top-[26%] flex flex-col justify-between rounded-2xl ${theme.frontFlap} p-4 sm:p-5 border-t border-white/25 border-x border-white/10 border-b border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_6px_16px_rgba(0,0,0,0.4)]`}
+            className={`absolute inset-x-0 bottom-0 top-[26%] flex flex-col justify-between overflow-hidden rounded-2xl ${theme.frontFlap} p-4 sm:p-5 border-t border-white/25 border-x border-white/10 border-b border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_8px_20px_rgba(0,0,0,0.42)]`}
           >
+            {/* Soft diffused paper-glow sheen mimicking frosted glass without GPU blur */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 85% 65% at 50% -10%, rgba(255,255,255,0.24), rgba(255,255,255,0.06) 45%, transparent 72%)',
+              }}
+            />
             {/* Crisp top specular highlight rim */}
-            <div className="absolute inset-x-3 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/45 to-transparent pointer-events-none" />
+            <div className="absolute inset-x-3 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/55 to-transparent pointer-events-none" />
 
             {/* Top Row: Title + Card count & Minimalist Menu Button */}
-            <div className="flex items-start justify-between gap-2">
+            <div className="relative z-10 flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1 pr-1">
                 <h3 className="truncate text-base font-semibold tracking-tight text-[#F3F3F3] sm:text-lg">
                   {deck.title}
@@ -162,7 +170,7 @@ export const GlassFolder = memo(function GlassFolder({ deck, index, session, onS
             </div>
 
             {/* Bottom Row: Micro-caption + minimalist 2px session progress bar */}
-            <div className="pt-2">
+            <div className="relative z-10 pt-2">
               <span className="text-[11px] font-medium text-[#F3F3F3]/60 truncate block">
                 {deck.category || 'General'}
               </span>
