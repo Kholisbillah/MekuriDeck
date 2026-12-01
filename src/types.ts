@@ -18,3 +18,10 @@ export type Deck = {
 export type StudyCard = Flashcard & {
   originalIndex: number;
 };
+
+export type SavedSession = {
+  cardOrder: number[];
+  studyIndex: number;
+  answers: Record<number, 'got' | 'missed'>;
+  updatedAt: number;
+};

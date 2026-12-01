@@ -105,13 +105,23 @@ export function StudyView({
   onEdit,
   onDelete,
 }: StudyViewProps) {
-  const [dragX, setDragX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
   const [exitDirection, setExitDirection] = useState<Answer | null>(null);
   const [enterFromLeft, setEnterFromLeft] = useState(false);
   const [textAlign, setTextAlign] = useState<TextAlign>(loadTextAlign);
   const [frontFontSize, setFrontFontSize] = useState<number>(() => loadFontSize(FRONT_FONT_SIZE_KEY, 36));
   const [backFontSize, setBackFontSize] = useState<number>(() => loadFontSize(BACK_FONT_SIZE_KEY, 24));
+
+  const activeCardRef = useRef<HTMLButtonElement | null>(null);
+  const card2Ref = useRef<HTMLDivElement | null>(null);
+  const card3Ref = useRef<HTMLDivElement | null>(null);
+  const frontFaceRef = useRef<HTMLDivElement | null>(null);
+  const backFaceRef = useRef<HTMLDivElement | null>(null);
+  const frontGlowRef = useRef<HTMLDivElement | null>(null);
+  const backGlowRef = useRef<HTMLDivElement | null>(null);
+  const dragXRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+  const flippedRef = useRef(flipped);
+  flippedRef.current = flipped;
 
   const handleTextAlignChange = (align: TextAlign) => {
     setTextAlign(align);
@@ -157,13 +167,76 @@ export function StudyView({
 
   useEffect(() => () => {
     if (swipeTimer.current !== null) window.clearTimeout(swipeTimer.current);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
+
+  const applyDragVisuals = (offset: number) => {
+    const dragProgress = Math.min(Math.abs(offset) / 160, 1);
+    const swipeProgress = Math.min(Math.abs(offset) / 120, 1);
+
+    if (activeCardRef.current) {
+      activeCardRef.current.style.transform = `translate3d(${offset}px, 0, 0) rotate(${offset / 18}deg)${
+        flippedRef.current ? ' rotateY(180deg)' : ''
+      }`;
+    }
+    if (card2Ref.current) {
+      const s2 = 0.95 + 0.05 * dragProgress;
+      const y2 = 12 * (1 - dragProgress);
+      card2Ref.current.style.transform = `translate3d(0, ${y2}px, 0) scale(${s2})`;
+    }
+    if (card3Ref.current) {
+      const s3 = 0.90 + 0.05 * dragProgress;
+      const y3 = 24 - 12 * dragProgress;
+      card3Ref.current.style.transform = `translate3d(0, ${y3}px, 0) scale(${s3})`;
+    }
+
+    const borderColor =
+      offset !== 0
+        ? offset > 0
+          ? 'rgba(163, 201, 168, 0.35)'
+          : 'rgba(239, 108, 108, 0.35)'
+        : '';
+    if (frontFaceRef.current) frontFaceRef.current.style.borderColor = borderColor;
+    if (backFaceRef.current) backFaceRef.current.style.borderColor = borderColor;
+
+    const gradient =
+      offset > 0
+        ? 'linear-gradient(to left, rgba(163, 201, 168, 0.22), transparent 65%)'
+        : 'linear-gradient(to right, rgba(239, 108, 108, 0.22), transparent 65%)';
+    if (frontGlowRef.current) {
+      frontGlowRef.current.style.background = offset !== 0 ? gradient : '';
+      frontGlowRef.current.style.opacity = offset !== 0 ? String(swipeProgress) : '0';
+    }
+    if (backGlowRef.current) {
+      backGlowRef.current.style.background = offset !== 0 ? gradient : '';
+      backGlowRef.current.style.opacity = offset !== 0 ? String(swipeProgress) : '0';
+    }
+  };
+
+  const resetDragVisuals = () => {
+    dragXRef.current = 0;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    activeCardRef.current?.classList.remove('is-dragging');
+    applyDragVisuals(0);
+  };
 
   const triggerExit = (answer: Answer) => {
     if (exitDirection) return;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    dragXRef.current = 0;
+    activeCardRef.current?.classList.remove('is-dragging');
+    if (frontFaceRef.current) frontFaceRef.current.style.borderColor = '';
+    if (backFaceRef.current) backFaceRef.current.style.borderColor = '';
+    if (frontGlowRef.current) frontGlowRef.current.style.opacity = '0';
+    if (backGlowRef.current) backGlowRef.current.style.opacity = '0';
     setExitDirection(answer);
     swipeTimer.current = window.setTimeout(() => {
-      setDragX(0);
       setExitDirection(null);
       onAnswer(answer);
     }, 210);
@@ -174,23 +247,28 @@ export function StudyView({
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerStartX.current = event.clientX;
     pointerMoved.current = false;
-    setIsDragging(true);
+    activeCardRef.current?.classList.add('is-dragging');
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (pointerStartX.current === null || exitDirection) return;
     const offset = Math.max(-240, Math.min(240, event.clientX - pointerStartX.current));
     if (Math.abs(offset) >= 8) pointerMoved.current = true;
-    setDragX(offset);
+    dragXRef.current = offset;
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        applyDragVisuals(dragXRef.current);
+      });
+    }
   };
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (pointerStartX.current === null) return;
     const offset = event.clientX - pointerStartX.current;
     pointerStartX.current = null;
-    setIsDragging(false);
     if (Math.abs(offset) < 80) {
-      setDragX(0);
+      resetDragVisuals();
       return;
     }
     triggerExit(offset > 0 ? 'got' : 'missed');
@@ -199,8 +277,7 @@ export function StudyView({
   const handlePointerCancel = () => {
     pointerStartX.current = null;
     pointerMoved.current = true;
-    setIsDragging(false);
-    setDragX(0);
+    resetDragVisuals();
   };
 
   const handleCardClick = (event: MouseEvent<HTMLButtonElement>) => {
@@ -219,17 +296,15 @@ export function StudyView({
     window.setTimeout(() => setEnterFromLeft(false), 360);
   };
 
-  // Dynamic stack interpolation as user drags or exits
-  const dragProgress = exitDirection ? 1 : Math.min(Math.abs(dragX) / 160, 1);
-  const card2Scale = 0.95 + 0.05 * dragProgress;
-  const card2Y = 12 * (1 - dragProgress);
-  const card3Scale = 0.90 + 0.05 * dragProgress;
-  const card3Y = 24 - 12 * dragProgress;
+  // Resting & exit transforms (live drag transforms are applied directly via refs)
+  const card2Scale = exitDirection ? 1 : 0.95;
+  const card2Y = exitDirection ? 0 : 12;
+  const card3Scale = exitDirection ? 0.95 : 0.90;
+  const card3Y = exitDirection ? 12 : 24;
 
-  const swipeProgress = Math.min(Math.abs(dragX) / 120, 1);
   const activeTransform = exitDirection
     ? `translate3d(${exitDirection === 'got' ? '120%' : '-120%'}, 0, 0) rotate(${exitDirection === 'got' ? 14 : -14}deg)`
-    : `translate3d(${dragX}px, 0, 0) rotate(${dragX / 18}deg)${flipped ? ' rotateY(180deg)' : ''}`;
+    : `translate3d(0px, 0, 0) rotate(0deg)${flipped ? ' rotateY(180deg)' : ''}`;
 
   return (
     <div className="app-grid h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none flex flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] text-[#F3F3F3] sm:px-8">
@@ -239,7 +314,7 @@ export function StudyView({
           <button
             onClick={onBack}
             aria-label="Back to decks"
-            className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#D5D5D8] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+            className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
           >
             <ArrowLeft size={18} />
           </button>
@@ -255,7 +330,7 @@ export function StudyView({
             <button
               onClick={onToggleSound}
               aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
-              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#D5D5D8] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
             >
               {soundMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
             </button>
@@ -263,7 +338,7 @@ export function StudyView({
               <button
                 onClick={onMenu}
                 aria-label="Study options"
-                className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#D5D5D8] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+                className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
               >
                 <MoreVertical size={18} />
               </button>
@@ -308,6 +383,7 @@ export function StudyView({
                 return (
                   <div
                     key={item.originalIndex}
+                    ref={card3Ref}
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 rounded-[28px] border border-white/[0.04] bg-[#141518] shadow-xl transition-transform duration-200 ease-out"
                     style={{
@@ -321,6 +397,7 @@ export function StudyView({
                 return (
                   <div
                     key={item.originalIndex}
+                    ref={card2Ref}
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 rounded-[28px] border border-white/[0.07] bg-[#18191C] shadow-2xl transition-transform duration-200 ease-out"
                     style={{
@@ -330,20 +407,10 @@ export function StudyView({
                 );
               }
 
-              const swipeGradient =
-                dragX > 0
-                  ? 'linear-gradient(to left, rgba(163, 201, 168, 0.22), transparent 65%)'
-                  : 'linear-gradient(to right, rgba(239, 108, 108, 0.22), transparent 65%)';
-              const swipeBorderColor =
-                dragX !== 0 && !exitDirection
-                  ? dragX > 0
-                    ? 'rgba(163, 201, 168, 0.35)'
-                    : 'rgba(239, 108, 108, 0.35)'
-                  : undefined;
-
               return (
                 <button
                   key={item.originalIndex}
+                  ref={activeCardRef}
                   onClick={handleCardClick}
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
@@ -351,8 +418,8 @@ export function StudyView({
                   onPointerCancel={handlePointerCancel}
                   aria-label="Flip or swipe card"
                   className={`card-flipper relative min-h-[380px] w-full select-none text-left sm:min-h-[450px] ${
-                    isDragging ? 'is-dragging' : ''
-                  } ${flipped ? 'is-flipped' : ''} ${enterFromLeft ? 'animate-card-enter-left' : ''}`}
+                    flipped ? 'is-flipped' : ''
+                  } ${enterFromLeft ? 'animate-card-enter-left' : ''}`}
                   style={{
                     transform: activeTransform,
                     opacity: exitDirection ? 0 : 1,
@@ -361,15 +428,14 @@ export function StudyView({
                 >
                   {/* Front Face — solid opaque, no opacity fade; backface-visibility hides it when flipped */}
                   <div
-                    className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_24px_60px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
-                    style={swipeBorderColor ? { borderColor: swipeBorderColor } : undefined}
+                    ref={frontFaceRef}
+                    className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
                   >
-                    {dragX !== 0 && !exitDirection && (
-                      <div
-                        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
-                        style={{ background: swipeGradient, opacity: swipeProgress }}
-                      />
-                    )}
+                    <div
+                      ref={frontGlowRef}
+                      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
+                      style={{ opacity: 0 }}
+                    />
                     <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
                     <p
                       style={{ fontSize: `${frontSize}px` }}
@@ -381,15 +447,14 @@ export function StudyView({
 
                   {/* Back Face — solid opaque, no opacity fade; backface-visibility hides it when un-flipped */}
                   <div
-                    className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_20px_40px_rgba(0,0,0,0.45)] md:px-10 sm:py-12 ${alignClasses}`}
-                    style={swipeBorderColor ? { borderColor: swipeBorderColor } : undefined}
+                    ref={backFaceRef}
+                    className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_32px_rgba(0,0,0,0.4)] md:px-10 sm:py-12 ${alignClasses}`}
                   >
-                    {dragX !== 0 && !exitDirection && (
-                      <div
-                        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
-                        style={{ background: swipeGradient, opacity: swipeProgress }}
-                      />
-                    )}
+                    <div
+                      ref={backGlowRef}
+                      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
+                      style={{ opacity: 0 }}
+                    />
                     <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
                     <p
                       style={{ fontSize: `${backSize}px` }}
@@ -410,14 +475,14 @@ export function StudyView({
             onClick={handlePreviousClick}
             disabled={index === 0}
             aria-label="Previous card"
-            className="grid h-12 w-12 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#A1A1AA] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+            className="grid h-12 w-12 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft size={19} />
           </button>
 
           <button
             onClick={() => triggerExit('missed')}
-            className="flex h-12 min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#d77f78]/25 bg-[#3a2728]/75 text-sm font-medium text-[#e6a39d] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#4a2d2e] active:scale-95"
+            className="flex h-12 min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#d77f78]/25 bg-[#3a2728]/90 text-sm font-medium text-[#e6a39d] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#4a2d2e] active:scale-95"
           >
             <XCircle size={18} />
             <span className="hidden sm:inline">Missed</span>
@@ -426,7 +491,7 @@ export function StudyView({
 
           <button
             onClick={() => triggerExit('got')}
-            className="flex h-12 min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#A3C9A8]/25 bg-[#26342b]/75 text-sm font-medium text-[#B8D9BC] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#2e4234] active:scale-95"
+            className="flex h-12 min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#A3C9A8]/25 bg-[#26342b]/90 text-sm font-medium text-[#B8D9BC] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#2e4234] active:scale-95"
           >
             <Check size={18} />
             <span className="hidden sm:inline">Got it</span>
@@ -437,7 +502,7 @@ export function StudyView({
             onClick={onNext}
             disabled={index === total - 1}
             aria-label="Next card"
-            className="grid h-12 w-12 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#A1A1AA] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+            className="grid h-12 w-12 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight size={19} />
           </button>

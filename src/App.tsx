@@ -1,19 +1,109 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import { accentOptions, aiPrompt } from './data';
 import { HomeView } from './HomeView';
 import { StudyView, type Answer } from './StudyView';
 import { SummaryView, type Summary } from './SummaryView';
-import { DeckModal } from './DeckModal';
 import sound from './sound';
 import { completeStudySession, getStreakState, recordStudyReview, type StreakState } from './streak';
-import type { Accent, Deck, Flashcard, StudyCard } from './types';
+import type { Accent, Deck, Flashcard, SavedSession, StudyCard } from './types';
+
+const DeckModal = lazy(() => import('./DeckModal').then((m) => ({ default: m.DeckModal })));
 
 type View = 'home' | 'study' | 'summary';
 type Modal = 'new' | 'edit' | 'card' | null;
 
 const STORAGE_KEY = 'kado-flashcards-decks';
 const DELETED_BUNDLED_KEY = 'kado-deleted-bundled-decks';
+const SESSIONS_STORAGE_KEY = 'kado-deck-sessions';
+const ACTIVE_DECK_KEY = 'kado-active-deck-id';
+const LAST_OPENED_KEY = 'kado-deck-last-opened';
+
+function loadLastOpened(): Record<string, number> {
+  try {
+    const saved = localStorage.getItem(LAST_OPENED_KEY);
+    if (!saved) return {};
+    const parsed: unknown = JSON.parse(saved);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, number>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadSessions(): Record<string, SavedSession> {
+  try {
+    const saved = localStorage.getItem(SESSIONS_STORAGE_KEY);
+    if (!saved) return {};
+    const parsed: unknown = JSON.parse(saved);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, SavedSession>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadActiveDeckId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_DECK_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveActiveDeckId(deckId: string | null) {
+  try {
+    if (deckId) localStorage.setItem(ACTIVE_DECK_KEY, deckId);
+    else localStorage.removeItem(ACTIVE_DECK_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function hydrateSession(
+  deck: Deck,
+  session: SavedSession | undefined,
+): { cards: StudyCard[]; index: number; answers: Record<number, Answer> } | null {
+  if (!session || !Array.isArray(session.cardOrder) || session.cardOrder.length === 0) return null;
+  const cards: StudyCard[] = [];
+  const validIndices = new Set<number>();
+  for (const originalIndex of session.cardOrder) {
+    if (
+      typeof originalIndex === 'number' &&
+      originalIndex >= 0 &&
+      originalIndex < deck.cards.length &&
+      !validIndices.has(originalIndex)
+    ) {
+      validIndices.add(originalIndex);
+      cards.push({ ...deck.cards[originalIndex], originalIndex });
+    }
+  }
+  if (!cards.length) return null;
+  const safeIndex = Math.max(0, Math.min(session.studyIndex ?? 0, cards.length - 1));
+  const safeAnswers: Record<number, Answer> = {};
+  if (session.answers && typeof session.answers === 'object') {
+    for (const [key, val] of Object.entries(session.answers)) {
+      const idx = Number(key);
+      if (validIndices.has(idx) && (val === 'got' || val === 'missed')) {
+        safeAnswers[idx] = val;
+      }
+    }
+  }
+  return { cards, index: safeIndex, answers: safeAnswers };
+}
+
+function hasMeaningfulProgress(
+  deck: Deck,
+  cards: StudyCard[],
+  index: number,
+  answers: Record<number, Answer>,
+): boolean {
+  if (index > 0 || Object.keys(answers).length > 0) return true;
+  if (cards.length < deck.cards.length) return true;
+  return cards.some((card, i) => card.originalIndex !== i);
+}
 
 const bundledDeckModules = import.meta.glob('./decks/*.json', { eager: true }) as Record<
   string,
@@ -88,6 +178,8 @@ function parseDeck(input: unknown): Omit<Deck, 'id'> | null {
 
 function App() {
   const [decks, setDecks] = useState<Deck[]>(loadDecks);
+  const [sessions, setSessions] = useState<Record<string, SavedSession>>(loadSessions);
+  const [lastOpenedMap, setLastOpenedMap] = useState<Record<string, number>>(loadLastOpened);
   const [view, setView] = useState<View>('home');
   const [modal, setModal] = useState<Modal>(null);
   const [editingDeck, setEditingDeck] = useState<Deck | null>(null);
@@ -112,26 +204,104 @@ function App() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
   }, [decks]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+    } catch {
+      // ignore storage errors
+    }
+  }, [sessions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_OPENED_KEY, JSON.stringify(lastOpenedMap));
+    } catch {
+      // ignore storage errors
+    }
+  }, [lastOpenedMap]);
+
+  const clearDeckSession = (deckId: string) => {
+    setSessions((current) => {
+      if (!(deckId in current)) return current;
+      const next = { ...current };
+      delete next[deckId];
+      return next;
+    });
+  };
+
   const categories = useMemo(() => ['All', ...Array.from(new Set(decks.map((deck) => deck.category).filter(Boolean)))], [decks]);
   const visibleDecks = category === 'All' ? decks : decks.filter((deck) => deck.category === category);
   const totalCards = decks.reduce((total, deck) => total + deck.cards.length, 0);
   const currentCard = studyCards[studyIndex];
   const currentStudyDeck = selectedDeck;
 
-  const startStudy = (deck: Deck, cards = deck.cards.map((card, originalIndex) => ({ ...card, originalIndex }))) => {
+  const startStudy = useCallback((
+    deck: Deck,
+    cards = deck.cards.map((card, originalIndex) => ({ ...card, originalIndex })),
+    initialIndex = 0,
+    initialAnswers: Record<number, Answer> = {},
+  ) => {
     const now = Date.now();
     sessionStartRef.current = now;
-    const touchedDeck = { ...deck, lastOpenedAt: now };
-    setDecks((current) => current.map((item) => item.id === deck.id ? { ...item, lastOpenedAt: now } : item));
-    setSelectedDeck(touchedDeck);
+    setLastOpenedMap((current) => ({ ...current, [deck.id]: now }));
+    setSelectedDeck(deck);
     setStudyCards(cards);
-    setStudyIndex(0);
-    setAnswers({});
+    setStudyIndex(initialIndex);
+    setAnswers(initialAnswers);
     setIsFlipped(false);
     setStudyMenuOpen(false);
     setSummary(null);
+    saveActiveDeckId(deck.id);
     setView('study');
-  };
+  }, []);
+
+  const openDeck = useCallback((deck: Deck) => {
+    const restored = hydrateSession(deck, sessions[deck.id]);
+    if (restored) {
+      startStudy(deck, restored.cards, restored.index, restored.answers);
+      return;
+    }
+    startStudy(deck);
+  }, [sessions, startStudy]);
+
+  // Auto-resume active study session if PWA was closed/killed mid-session
+  const didAutoResumeRef = useRef(false);
+  useEffect(() => {
+    if (didAutoResumeRef.current) return;
+    didAutoResumeRef.current = true;
+    const activeId = loadActiveDeckId();
+    if (!activeId) return;
+    const deck = decks.find((item) => item.id === activeId);
+    if (!deck || !deck.cards.length) {
+      saveActiveDeckId(null);
+      return;
+    }
+    const restored = hydrateSession(deck, sessions[deck.id]);
+    if (restored) {
+      startStudy(deck, restored.cards, restored.index, restored.answers);
+    } else {
+      startStudy(deck);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist per-deck session progress whenever card order, index, or answers change
+  useEffect(() => {
+    if (view !== 'study' || !selectedDeck || !studyCards.length) return;
+    if (hasMeaningfulProgress(selectedDeck, studyCards, studyIndex, answers)) {
+      setSessions((current) => ({
+        ...current,
+        [selectedDeck.id]: {
+          cardOrder: studyCards.map((card) => card.originalIndex),
+          studyIndex,
+          answers,
+          updatedAt: Date.now(),
+        },
+      }));
+    } else {
+      clearDeckSession(selectedDeck.id);
+    }
+  }, [view, selectedDeck, studyCards, studyIndex, answers]);
 
   useEffect(() => {
     if (view !== 'study') return;
@@ -174,6 +344,8 @@ function App() {
         missedCards,
         sessionSeconds: Math.max(1, Math.round((Date.now() - sessionStartRef.current) / 1000)),
       });
+      clearDeckSession(selectedDeck.id);
+      saveActiveDeckId(null);
       setView('summary');
       return;
     }
@@ -212,6 +384,14 @@ function App() {
       }
     }
     setDecks((current) => current.filter((item) => item.id !== deck.id));
+    clearDeckSession(deck.id);
+    setLastOpenedMap((current) => {
+      if (!(deck.id in current)) return current;
+      const next = { ...current };
+      delete next[deck.id];
+      return next;
+    });
+    if (loadActiveDeckId() === deck.id) saveActiveDeckId(null);
     if (selectedDeck?.id === deck.id) {
       setSelectedDeck(null);
       setView('home');
@@ -278,7 +458,7 @@ function App() {
           answers={answers}
           menuOpen={studyMenuOpen}
           soundMuted={soundMuted}
-          onBack={() => setView('home')}
+          onBack={() => { saveActiveDeckId(null); setView('home'); }}
           onFlip={() => { sound.playFlip(); setIsFlipped((flipped) => !flipped); }}
           onToggleSound={toggleSound}
           onMenu={() => setStudyMenuOpen((open) => !open)}
@@ -317,6 +497,11 @@ function App() {
     );
   }
 
+  const handleEditDeck = useCallback((deck: Deck) => {
+    setEditingDeck(deck);
+    setModal('edit');
+  }, []);
+
   if (view === 'summary' && summary) {
     return (
       <SummaryView
@@ -334,6 +519,8 @@ function App() {
     <>
       <HomeView
         decks={decks}
+        sessions={sessions}
+        lastOpenedMap={lastOpenedMap}
         categories={categories}
         selectedCategory={category}
         totalCards={totalCards}
@@ -342,34 +529,36 @@ function App() {
         onSelectCategory={setCategory}
         onToggleSound={toggleSound}
         onOpenImport={() => setModal('new')}
-        onStudyDeck={(deck) => startStudy(deck)}
-        onExportDeck={(deck) => exportDeck(deck)}
-        onDeleteDeck={(deck) => deleteDeck(deck)}
-        onEditDeck={(deck) => { setEditingDeck(deck); setModal('edit'); }}
+        onStudyDeck={openDeck}
+        onExportDeck={exportDeck}
+        onDeleteDeck={deleteDeck}
+        onEditDeck={handleEditDeck}
       />
 
       {(modal === 'new' || modal === 'edit') && (
-        <DeckModal
-          mode={modal === 'edit' ? 'edit' : 'new'}
-          deck={editingDeck ?? undefined}
-          existingCategories={categories}
-          importText={importText}
-          importError={importError}
-          copiedPrompt={copiedPrompt}
-          onTextChange={setImportText}
-          onSubmitImport={handleImport}
-          onFile={handleFile}
-          onCopyPrompt={copyPrompt}
-          onSaveDeck={(deckData) => {
-            if (deckData.id) {
-              setDecks((current) => current.map((d) => d.id === deckData.id ? { ...deckData, id: deckData.id } as Deck : d));
-            } else {
-              setDecks((current) => [{ ...deckData, id: makeId() } as Deck, ...current]);
-            }
-            closeModal();
-          }}
-          onClose={closeModal}
-        />
+        <Suspense fallback={null}>
+          <DeckModal
+            mode={modal === 'edit' ? 'edit' : 'new'}
+            deck={editingDeck ?? undefined}
+            existingCategories={categories}
+            importText={importText}
+            importError={importError}
+            copiedPrompt={copiedPrompt}
+            onTextChange={setImportText}
+            onSubmitImport={handleImport}
+            onFile={handleFile}
+            onCopyPrompt={copyPrompt}
+            onSaveDeck={(deckData) => {
+              if (deckData.id) {
+                setDecks((current) => current.map((d) => d.id === deckData.id ? { ...deckData, id: deckData.id } as Deck : d));
+              } else {
+                setDecks((current) => [{ ...deckData, id: makeId() } as Deck, ...current]);
+              }
+              closeModal();
+            }}
+            onClose={closeModal}
+          />
+        </Suspense>
       )}
       {modal === 'card' && selectedDeck && (
         <CardModal

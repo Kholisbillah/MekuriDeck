@@ -69,12 +69,12 @@ export function SummaryView({
             type="button"
             onClick={onBack}
             aria-label="Back to decks"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#D0D0D5] backdrop-blur-md transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#D0D0D5] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
           >
             <ArrowLeft size={18} />
           </button>
 
-          <div className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-xs font-medium tabular-nums text-[#DFCFA6] backdrop-blur-md">
+          <div className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-xs font-medium tabular-nums text-[#DFCFA6]">
             <Flame size={13} fill="currentColor" className="shrink-0" />
             <span>{streak.streak}</span>
           </div>
@@ -142,7 +142,7 @@ export function SummaryView({
 
               {/* Front Layer: Translucent Frosted-Glass Folder Pocket */}
               <div
-                className={`absolute inset-x-0 bottom-0 top-[28%] z-20 flex flex-col justify-end rounded-2xl ${theme.frontFlap} p-4 backdrop-blur-md border-t border-white/30 border-x border-white/10 border-b border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_12px_28px_rgba(0,0,0,0.5)]`}
+                className={`absolute inset-x-0 bottom-0 top-[28%] z-20 flex flex-col justify-end rounded-2xl ${theme.frontFlap} p-4 border-t border-white/30 border-x border-white/10 border-b border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_12px_28px_rgba(0,0,0,0.5)]`}
               >
                 <div className="pointer-events-none absolute inset-x-3 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/50 to-transparent" />
                 <h1 className="truncate text-base font-semibold tracking-tight text-[#F3F3F3] drop-shadow-sm">
@@ -157,7 +157,7 @@ export function SummaryView({
 
           {/* Compact 3-Row Preview Card */}
           {previewCards.length > 0 && (
-            <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.04] divide-y divide-white/[0.06] backdrop-blur-md">
+            <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.04] divide-y divide-white/[0.06]">
               <div className="flex items-center justify-between px-4 py-2.5 text-[11px] uppercase tracking-wider text-[#8E8E93]">
                 <span>Reviewed</span>
                 <span className="tabular-nums">
@@ -193,7 +193,7 @@ export function SummaryView({
             <button
               type="button"
               onClick={onRestartMissed}
-              className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-white/[0.16] bg-white/[0.09] px-5 py-3.5 text-left font-medium text-[#F3F3F3] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition hover:bg-white/[0.13] active:scale-[0.98]"
+              className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-white/[0.16] bg-white/[0.09] px-5 py-3.5 text-left font-medium text-[#F3F3F3] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition hover:bg-white/[0.13] active:scale-[0.98]"
             >
               <span className="text-sm tabular-nums">
                 Review {summary.missed} missed card{summary.missed === 1 ? '' : 's'}
@@ -204,7 +204,7 @@ export function SummaryView({
             <button
               type="button"
               onClick={onRestartAll}
-              className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-white/[0.16] bg-white/[0.09] px-5 py-3.5 text-left font-medium text-[#F3F3F3] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition hover:bg-white/[0.13] active:scale-[0.98]"
+              className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-white/[0.16] bg-white/[0.09] px-5 py-3.5 text-left font-medium text-[#F3F3F3] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition hover:bg-white/[0.13] active:scale-[0.98]"
             >
               <span className="text-sm">Practice again</span>
               <RotateCcw size={16} className="text-[#8E8E93]" />
@@ -216,7 +216,7 @@ export function SummaryView({
               <button
                 type="button"
                 onClick={onRestartSame}
-                className="flex min-h-[48px] items-center justify-between rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-left text-sm text-[#F3F3F3]/85 backdrop-blur-md transition hover:bg-white/[0.09] active:scale-[0.98]"
+                className="flex min-h-[48px] items-center justify-between rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-left text-sm text-[#F3F3F3]/85 transition hover:bg-white/[0.09] active:scale-[0.98]"
               >
                 <span>Same cards</span>
                 <RotateCcw size={15} className="text-[#8E8E93]" />
@@ -225,7 +225,7 @@ export function SummaryView({
               <button
                 type="button"
                 onClick={onRestartAll}
-                className="flex min-h-[48px] items-center justify-between rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-left text-sm text-[#F3F3F3]/85 backdrop-blur-md transition hover:bg-white/[0.09] active:scale-[0.98]"
+                className="flex min-h-[48px] items-center justify-between rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-left text-sm text-[#F3F3F3]/85 transition hover:bg-white/[0.09] active:scale-[0.98]"
               >
                 <span>All cards</span>
                 <Layers3 size={15} className="text-[#8E8E93]" />
@@ -235,7 +235,7 @@ export function SummaryView({
             <button
               type="button"
               onClick={onRestartSame}
-              className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-left text-sm text-[#F3F3F3]/85 backdrop-blur-md transition hover:bg-white/[0.09] active:scale-[0.98]"
+              className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-white/[0.1] bg-white/[0.05] px-4 py-3.5 text-left text-sm text-[#F3F3F3]/85 transition hover:bg-white/[0.09] active:scale-[0.98]"
             >
               <span>Same cards</span>
               <RotateCcw size={15} className="text-[#8E8E93]" />

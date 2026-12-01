@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Check, Flame, Folder, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
 import { accentOptions } from './data';
 import { GlassFolder } from './GlassFolder';
-import type { Deck } from './types';
+import type { Deck, SavedSession } from './types';
 import type { StreakState } from './streak';
 
 type SortOption = 'alpha' | 'recent' | 'color';
@@ -31,6 +31,8 @@ function compareAlpha(a: Deck, b: Deck): number {
 
 interface HomeViewProps {
   decks: Deck[];
+  sessions: Record<string, SavedSession>;
+  lastOpenedMap: Record<string, number>;
   categories: string[];
   selectedCategory: string;
   totalCards: number;
@@ -47,6 +49,8 @@ interface HomeViewProps {
 
 export function HomeView({
   decks,
+  sessions,
+  lastOpenedMap,
   categories,
   selectedCategory,
   totalCards,
@@ -98,7 +102,7 @@ export function HomeView({
 
     return [...filtered].sort((a, b) => {
       if (sortBy === 'recent') {
-        const diff = (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0);
+        const diff = (lastOpenedMap[b.id] ?? b.lastOpenedAt ?? 0) - (lastOpenedMap[a.id] ?? a.lastOpenedAt ?? 0);
         return diff !== 0 ? diff : compareAlpha(a, b);
       }
       if (sortBy === 'color') {
@@ -107,7 +111,7 @@ export function HomeView({
       }
       return compareAlpha(a, b);
     });
-  }, [decks, selectedCategory, searchQuery, sortBy]);
+  }, [decks, selectedCategory, searchQuery, sortBy, lastOpenedMap]);
 
   return (
     <div className="app-grid min-h-screen text-[#F3F3F3]">
@@ -139,19 +143,19 @@ export function HomeView({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Liquid-glass Sound button */}
+            {/* Sound button */}
             <button
               onClick={onToggleSound}
               aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
-              className="grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#A1A1AA] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+              className="grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
             >
               {soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
             </button>
 
-            {/* Glossy off-white pill + Import button */}
+            {/* Glossy off-white pill + New button */}
             <button
               onClick={onOpenImport}
-              className="flex h-10 min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F3F3F3]/90 px-4 text-xs font-semibold text-[#121214] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(0,0,0,0.3)] transition hover:bg-[#F3F3F3] active:scale-[0.98]"
+              className="flex h-10 min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F3F3F3]/95 px-4 text-xs font-semibold text-[#121214] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(0,0,0,0.3)] transition hover:bg-[#F3F3F3] active:scale-[0.98]"
             >
               <Plus size={15} strokeWidth={2.5} />
               <span>New</span>
@@ -172,7 +176,7 @@ export function HomeView({
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search decks…"
               aria-label="Search decks"
-              className="h-10 w-full rounded-xl border border-white/[0.1] bg-white/[0.04] pl-9 pr-9 text-sm text-[#F3F3F3] placeholder-[#6E6E75] outline-none backdrop-blur-md transition focus:border-white/25 focus:bg-white/[0.06]"
+              className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#18191C] pl-9 pr-9 text-sm text-[#F3F3F3] placeholder-[#6E6E75] outline-none transition focus:border-white/25 focus:bg-[#1C1D20]"
             />
             {searchQuery && (
               <button
@@ -192,7 +196,7 @@ export function HomeView({
               onClick={() => setSortMenuOpen((open) => !open)}
               aria-label="Sort decks"
               aria-expanded={sortMenuOpen}
-              className="flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-[#D5D5D8] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#18191C] px-3 text-xs font-medium text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
             >
               <ArrowUpDown size={13} className="text-[#8E8E93]" />
               <span>{activeSortLabel}</span>
@@ -231,10 +235,10 @@ export function HomeView({
               <button
                 key={item}
                 onClick={() => onSelectCategory(item)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs transition min-h-[34px] backdrop-blur-md ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs transition min-h-[34px] ${
                   isSelected
                     ? 'bg-[#F3F3F3]/95 font-semibold text-[#121214] shadow-[0_2px_12px_rgba(243,243,243,0.15),inset_0_1px_0_rgba(255,255,255,0.8)]'
-                    : 'border border-white/[0.12] bg-white/[0.06] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-white/[0.1] hover:text-white'
+                    : 'border border-white/[0.12] bg-[#1C1D20] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-white/[0.1] hover:text-white'
                 }`}
               >
                 {item}
@@ -251,10 +255,11 @@ export function HomeView({
                 key={deck.id}
                 deck={deck}
                 index={index}
-                onStudy={() => onStudyDeck(deck)}
-                onExport={() => onExportDeck(deck)}
-                onDelete={() => onDeleteDeck(deck)}
-                onEdit={() => onEditDeck(deck)}
+                session={sessions[deck.id]}
+                onStudy={onStudyDeck}
+                onExport={onExportDeck}
+                onDelete={onDeleteDeck}
+                onEdit={onEditDeck}
               />
             ))}
           </div>
