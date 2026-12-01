@@ -1,0 +1,35 @@
+{
+  "title": "Day 10",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Partikel に = 'Untuk / Kepada' vs 'Dari'",
+      "back": "• 'Kepada' (あげます, くれます, かします, おしえます)\n• 'Dari' (もらいます, かります, ならいます)\n\nContoh:\nともこさんはなおとさんにギターをかしました。\n(Tomoko meminjamkan gitar kepada Naoto.)"
+    },
+    {
+      "front": "[Pemberi] は [Penerima] に [Objek] を あげます",
+      "back": "Memberi kepada orang lain (sopan: さしあげます).\n\nContoh:\nわたしはははにケーキをあげました。\n(Saya memberikan kue untuk ibu.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ あげます",
+      "back": "Melakukan suatu tindakan untuk orang lain ('me-...-kan').\n\nContoh:\nわたしはははにケーキをつくってあげました。\n(Saya membuatkan kue untuk ibu.)"
+    },
+    {
+      "front": "[Pemberi] は（が）わたしに [Objek] を くれます",
+      "back": "Orang lain memberi kepada saya (sopan: くださいます).\n\nContoh:\nあにはわたしにえをくれました。\n(Kakak laki-laki memberi saya lukisan.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ くれます",
+      "back": "Orang lain melakukan tindakan untuk saya (sopan: 〜てくださいます).\n\nContoh:\nあにはわたしにえをかいてくれました。\n(Kakak laki-laki menggambarkan lukisan untuk saya.)"
+    },
+    {
+      "front": "[Penerima] は [Pemberi] に（から）[Objek] を もらいます",
+      "back": "Menerima/mendapatkan sesuatu dari orang lain (sopan: いただきます).\n\nContoh:\nわたしはたんじょうびにともだちにうでどけいをもらいました。\n(Saya menerima arloji dari teman di hari ulang tahun.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ もらいます",
+      "back": "Menerima bantuan/tindakan dari orang lain ('di-...-kan oleh', sopan: 〜ていただきます).\n\nContoh:\nわたしはともだちにうでどけいをかってもらいました。\n(Saya dibelikan arloji oleh teman.)"
+    }
+  ]
+}

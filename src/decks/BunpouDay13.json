@@ -1,0 +1,31 @@
+{
+  "title": "Day 13",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja → Bentuk ない (Negatif Pendek)",
+      "back": "• Kel. I: vokal 'i' → 'a' + ない (あいます → あわない, まちます → またない)\n• Kel. II: ます → ない (たべます → たべない, みます → みない)\n• Kel. III: きます → こない | します → しない"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) ＋ でください",
+      "back": "Perintah larangan sopan ('tolong jangan...').\n\nContoh:\nジュースにさとうをいれないでください。\n(Tolong jangan memasukkan gula ke jus.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) ＋ ければなりません",
+      "back": "Menyatakan keharusan ('harus...').\n\nContoh:\nがっこうにいくまえに、あさごはんをたべなければなりません。\n(Sebelum pergi ke sekolah, harus makan pagi.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) ＋ くてもいいです",
+      "back": "Menyatakan tidak ada keharusan ('tidak harus / tidak perlu...').\n\nContoh:\nばんごはんをつくらなくてもいいです。\n(Tidak harus membuat makan malam.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) ＋ で、[Aktivitas]",
+      "back": "Melakukan aktivitas utama 'dengan tanpa...' melakukan hal pertama.\n\nContoh:\nさとうをいれないで、コーヒーをのみます。\n(Minum kopi dengan tanpa memasukkan gula.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) ＋ 方（ほう）がいいです",
+      "back": "Memberikan saran larangan ('sebaiknya tidak...').\n\nContoh:\nよる7じいこうにごはんをたべないほうがいいです。\n(Sebaiknya tidak makan nasi setelah jam 7 malam.)"
+    }
+  ]
+}

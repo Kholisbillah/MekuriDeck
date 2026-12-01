@@ -1,0 +1,23 @@
+{
+  "title": "Day 12",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja (bentuk た) ＋ ばかり",
+      "back": "Menyatakan aktivitas yang 'baru saja' selesai dilakukan.\n\nContoh:\nくすりはもうのみましたか。— ええ。のんだばかりです。\n(Obatnya sudah diminum? — Iya, baru saja diminum.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk た) ＋ まま、[Aktivitas]",
+      "back": "Melakukan sesuatu dalam kondisi hasil aktivitas pertama masih bertahan ('begitu saja').\n\nContoh:\nでんきをつけたまま、ねました。\n(Tidur dalam kondisi lampu masih menyala.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk た) ＋ 方（ほう）が いいです",
+      "back": "Memberikan saran kuat ('sebaiknya...') untuk mencegah hal buruk.\n\nContoh:\nしょくじのまえに、てをあらったほうがいいです。\n(Sebelum makan, sebaiknya mencuci tangan.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk た) ＋ ら いいです",
+      "back": "Memberikan saran ringan atau menanyakan saran ('sebaiknya...').\n\nContoh:\nせきがでますね。くすりをのんだらいいです。\n(Batuk, ya. Sebaiknya minum obat.)"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Day 4",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Sifat (い) ＋ Kata Benda",
+      "back": "Langsung digabung tanpa perubahan.\n\nContoh:\nくらいへやにはいりました。\n(Masuk ke kamar yang gelap.)"
+    },
+    {
+      "front": "Kata Sifat (い) <s>い</s> ＋ くて ＋ Kata Sifat",
+      "back": "Menggabungkan 2 kata sifat bernilai setara. Pengecualian: いい → よくて.\n\nContoh:\nインドネシアりょうりはやすくて、おいしいです。\n(Masakan Indonesia murah dan enak.)"
+    },
+    {
+      "front": "Kata Sifat (い) <s>い</s> ＋ く ＋ Kata Kerja",
+      "back": "Mengubah kata sifat (い) menjadi keterangan kata kerja. (いい → よく)\n\nContoh:\nはやくはしります。\n(Berlari dengan cepat.)"
+    },
+    {
+      "front": "Kata Sifat (な) ＋ な ＋ Kata Benda",
+      "back": "Menambahkan な sebelum kata benda.\n\nContoh:\nげんきなひとです。\n(Orang yang sehat.)"
+    },
+    {
+      "front": "Kata Sifat (な) ＋ で ＋ Kata Sifat",
+      "back": "Menggabungkan 2 kata sifat dalam satu kalimat.\n\nContoh:\nラニさんはきれいであたまがいいです。\n(Rani cantik dan pintar.)"
+    },
+    {
+      "front": "Kata Sifat (な) ＋ に ＋ Kata Kerja",
+      "back": "Mengubah kata sifat (な) menjadi keterangan cara.\n\nContoh:\nじょうずにうたいます。\n(Menyanyi dengan ahli.)"
+    },
+    {
+      "front": "Perubahan Kata ＋ なります (Menjadi)",
+      "back": "• KS (い) <s>い</s> ＋ く なります → あかるくなります\n• KS (な) / KB ＋ に なります → ゆうめいになります / いしゃになります\n\nContoh:\nからだのちょうしがよくなりました。\n(Kondisi tubuh menjadi bagus.)"
+    },
+    {
+      "front": "Perubahan Kata ＋ します (Membuat menjadi...)",
+      "back": "• KS (い) <s>い</s> ＋ く します → あまくします\n• KS (な) ＋ に します → きれいにします\n\nContoh:\nきょうしつをきれいにします。\n(Membersihkan kelas.)"
+    }
+  ]
+}

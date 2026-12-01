@@ -1,0 +1,31 @@
+{
+  "title": "Day 20",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja → Bentuk Potensial (可能形（かのうけい）)",
+      "back": "Menyatakan kemampuan ('bisa...'):\n• Kel. I: vokal 'i' → 'e' + ます／る (かきます → かけます／かける)\n• Kel. II: ます → られます／られる (たべます → たべられます／たべられる)\n• Kel. III: きます → こられます | します → できます"
+    },
+    {
+      "front": "[Objek] が ＋ Kata Kerja Potensial (可能形（かのうけい）)",
+      "back": "Mengungkapkan kemampuan ('bisa...') dengan partikel が (pengganti 〜ことができます).\n\nContoh:\nかんじがかけます。\n(Bisa menulis Kanji.)"
+    },
+    {
+      "front": "[KB 1] は 〜 が、[KB 2] は 〜",
+      "back": "Membandingkan 2 hal yang memiliki sifat berbeda/bertentangan ('Kalau..., tapi kalau...').\n\nContoh:\nインスタグラムはおもしろいですが、フェースブックはあまりおもしろくないです。\n(Kalau Instagram menarik, tapi kalau Facebook tidak begitu menarik.)"
+    },
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) / KB ＋ な] ＋ んです",
+      "back": "Menekankan maksud/penjelasan atau alasan tanpa から (informal: 〜んだ). Tidak dipakai untuk fakta pasti seperti usia.\n\nContoh:\nさいきん、よくオンラインでかいものしていますよ。やすくてべんりなんです。\n(Akhir-akhir ini sering belanja online. Karena murah dan praktis.)"
+    },
+    {
+      "front": "[Kalimat Intro (Futsūkei)] ＋ んですが、[Permintaan / Saran]",
+      "back": "Pembuka kalimat ('... sih, ...') sebelum meminta tolong, izin, atau saran.\n\nContoh:\nどうがをへんしゅうしたいんですが、どんなアプリをつかったらいいですか。\n(Saya ingin mengedit video sih, sebaiknya menggunakan aplikasi apa?)"
+    },
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) / KB ＋ だ] ＋ し、〜 し",
+      "back": "Menyebutkan beberapa kelebihan atau alasan secara berurutan ('lagi pula...'). Partikel が berubah menjadi も.\n\nContoh:\nりょうきんもやすいし、そくどもいいし、このインターネットプロバイダーをつかっています。\n(Biayanya murah, lagi pula kecepatannya bagus, jadi saya pakai provider ini.)"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Day 15",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[KK / KS (い) (Futsūkei) | KS (な) ＋ な | KB ＋ の] とき、〜",
+      "back": "Menyatakan 'ketika / pada saat...'.\n\nContoh:\nねるとき、でんきをけします。\n(Ketika akan tidur, mematikan lampu.)"
+    },
+    {
+      "front": "[Bentuk Lampau Biasa (Futsūkei)] ＋ ら、〜 (Pengandaian)",
+      "back": "Menyatakan pengandaian ('jika / seandainya...'). KK positif 〜たら bisa juga berarti 'jika sudah...'.\n\nContoh:\nあめだったら、レインコートをきてください。\n(Jika hujan, pakailah jas hujan.)"
+    },
+    {
+      "front": "[Kata Tanya] ＋ Kata Kerja (bentuk た) ＋ ら いいですか",
+      "back": "Kalimat meminta saran ('sebaiknya melakukan apa / bagaimana?').\n\nContoh:\nせんたくきがうごかないとき、どうしたらいいですか。\n(Ketika mesin cuci tidak bergerak, sebaiknya bagaimana?)"
+    },
+    {
+      "front": "[KK Bentuk Kamus / Bentuk ない] ＋ と、[Kalimat Hasil]",
+      "back": "Pengandaian 'jika...' yang menghasilkan konsekuensi pasti/otomatis (tidak boleh diikuti perintah/larangan).\n\nContoh:\nでんげんのボタンをおすと、パソコンがきどうします。\n(Jika tombol power ditekan, laptop akan menyala.)"
+    }
+  ]
+}

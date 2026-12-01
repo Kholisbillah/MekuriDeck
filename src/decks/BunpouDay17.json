@@ -1,0 +1,23 @@
+{
+  "title": "Day 17",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Konsep Modifikasi Kata Benda (名詞修飾（めいししゅうしょく）)",
+      "back": "Frasa penjelas (Futsūkei) diletakkan SEBELUM Kata Benda utama untuk menjelaskannya ('yang...').\n\nContoh:\nほんやでかった じしょ\n(Kamus yang telah dibeli di toko buku)"
+    },
+    {
+      "front": "Modifikasi Kata Benda di Bagian Deskripsi",
+      "back": "Pola: [Topik] は [Penjelas (Futsūkei)] ＋ [KB Utama] です\nTerjemahkan [Topik] は dulu, lalu baca dari paling kanan ke kiri.\n\nContoh:\nななみさんはあかいぼうしをかぶっているひとです。\n(Nanami adalah orang yang sedang memakai topi merah.)"
+    },
+    {
+      "front": "Modifikasi Kata Benda sebagai Topik Kalimat",
+      "back": "Pola: [Penjelas (Futsūkei)] ＋ [KB Utama] は [Deskripsi] です\nArtikan bagian sebelum は (dari KB Utama ke kiri), baru sisa kanannya.\n\nContoh:\nめがねをかけているひとはやまださんのおくさんです。\n(Orang yang sedang memakai kacamata adalah istrinya Yamada.)"
+    },
+    {
+      "front": "Modifikasi Kata Benda sebagai Objek (＋ Pelaku が)",
+      "back": "Pola: [Pelaku が ＋ KK Futsūkei] ＋ [KB Utama] を [Predikat]\nPartikel が di dalam frasa penjelas berarti 'oleh' (bukan は).\n\nContoh:\nいもうとはははがつくったりょうりをたべています。\n(Adik perempuan sedang makan masakan yang dibuat oleh ibu.)"
+    }
+  ]
+}

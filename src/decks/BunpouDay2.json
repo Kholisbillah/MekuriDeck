@@ -1,0 +1,35 @@
+{
+  "title": "Day 2",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[Subjek] は [Waktu] に [Aktivitas]",
+      "back": "Partikel に menunjukkan waktu spesifik (jam, tanggal, bulan) terjadinya aktivitas.\n\nContoh:\nわたしはしちじにべんきょうします。\n(Saya belajar jam 7.)"
+    },
+    {
+      "front": "[Periode Waktu] に [Frekuensi] [Aktivitas]",
+      "back": "Menyatakan frekuensi kegiatan dalam satu kurun waktu tertentu.\n\nContoh:\nいちにちに2かいはをみがきます。\n(Dalam satu hari gosok gigi 2 kali.)"
+    },
+    {
+      "front": "[Subjek] は [Alat / Bahasa] で [Aktivitas]",
+      "back": "Partikel で menunjukkan alat/sarana yang digunakan atau bahasa yang dipakai.\n\nContoh:\nにほんじんははしでごはんをたべます。\n(Orang Jepang makan menggunakan sumpit.)"
+    },
+    {
+      "front": "[Kata Umum] で（の中で（のなかで）） [Khusus] が いちばん [K. Sifat]",
+      "back": "Menyatakan pilihan paling unggul di dalam suatu lingkup/kategori.\n\nContoh:\nスポーツでサッカーがいちばんすきです。\n(Dalam hal olahraga, sepak bola paling disuka.)"
+    },
+    {
+      "front": "[Tempat / Waktu] から [Tempat / Waktu] まで",
+      "back": "Partikel から berarti 'dari' (titik awal) dan まで berarti 'sampai' (titik akhir).\n\nContoh:\nまいにちあさからばんまではたらきます。\n(Setiap hari bekerja dari pagi sampai malam.)"
+    },
+    {
+      "front": "[Kalimat Sebab] から、[Kalimat Akibat]",
+      "back": "Partikel から di akhir klausa pertama berarti 'karena' untuk menjelaskan alasan.\n\nContoh:\nじかんがありませんから、あさごはんをたべません。\n(Karena tidak ada waktu, tidak makan pagi.)"
+    },
+    {
+      "front": "[K. Kerja bentuk ます (coret ます) / KB] に 行きます（いきます）",
+      "back": "Menyatakan tujuan pergi untuk melakukan suatu aktivitas.\n\nContoh:\nスーパーへかいものにいきます。\n(Pergi berbelanja ke supermarket.)"
+    }
+  ]
+}

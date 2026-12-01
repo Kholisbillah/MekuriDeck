@@ -1,0 +1,39 @@
+{
+  "title": "Day 5",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja (coret ます) ＋ ましょうか",
+      "back": "Menawarkan bantuan kepada orang lain ('Bagaimana kalau saya...').\n\nContoh:\nかばんをもちましょうか。\n(Bagaimana kalau saya bawakan tasnya?)"
+    },
+    {
+      "front": "[KB Topik] は [KB Subjek] が [Deskripsi]",
+      "back": "は menandai topik utama, が menandai subjek spesifik yang dideskripsikan.\n\nContoh:\nうさぎはみみがながいです。\n(Kelinci, telinganya panjang.)"
+    },
+    {
+      "front": "Mengganti Partikel を menjadi は",
+      "back": "Mengubah status 'objek' (を) menjadi 'topik' kalimat (は).\n\nContoh:\nやさいはもうあらいました。\n(Sayurnya sudah selesai dicuci.)"
+    },
+    {
+      "front": "[Kata Benda] ＋ だけ (Positif)",
+      "back": "Berarti 'hanya / cuma' dan diikuti kalimat bentuk positif.\n\nContoh:\nさいふのなかにさんぜんえんだけあります。\n(Di dalam dompet hanya ada 3.000 Yen.)"
+    },
+    {
+      "front": "[Kata Benda] ＋ しか (Negatif)",
+      "back": "Berarti 'hanya / cuma' dan wajib diikuti kalimat bentuk negatif.\n\nContoh:\nさいふのなかにさんぜんえんしかありません。\n(Di dalam dompet hanya ada 3.000 Yen.)"
+    },
+    {
+      "front": "KS (い) <s>い</s> / KS (な) / KK (coret ます) ＋ すぎます",
+      "back": "Berarti 'terlalu...' (sifat berlebih atau terlalu banyak melakukan).\n\nContoh:\nこのラーメンはからすぎます。\n(Ramen ini terlalu pedas.)"
+    },
+    {
+      "front": "Kata Kerja (coret ます) ＋ やすい",
+      "back": "Berarti 'mudah untuk...' dilakukan.\n\nContoh:\nあたらしいせんたくきはつかいやすいです。\n(Mesin cuci yang baru, mudah untuk digunakan.)"
+    },
+    {
+      "front": "Kata Kerja (coret ます) ＋ にくい",
+      "back": "Berarti 'susah / sulit untuk...' dilakukan.\n\nContoh:\nにくはかたすぎますから、たべにくいです。\n(Karena dagingnya terlalu keras, susah untuk dimakan.)"
+    }
+  ]
+}

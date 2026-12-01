@@ -1,0 +1,19 @@
+{
+  "title": "Day 28",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) ＋ な | KB ＋ の] ＋ 場合（ばあい）は、〜",
+      "back": "Menyatakan kondisi pengandaian tertentu ('apabila / dalam kondisi...').\n\nContoh:\nかいしゃにおくれるばあいは、はやくやまださんにれんらくしてください。\n(Apabila terlambat ke kantor, tolong cepat hubungi Pak Yamada.)"
+    },
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) ＋ な | KB ＋ の] ＋ はず です",
+      "back": "Dugaan kuat atau ekspektasi logis berdasarkan fakta/alasan ('seharusnya...').\n\nContoh:\nもう2ねんにほんにすんでいましたから、にほんごがじょうずなはずですね。\n(Karena sudah tinggal di Jepang 2 tahun, seharusnya pintar bahasa Jepang, ya.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) ＋ はず です",
+      "back": "Dugaan kuat negatif ('seharusnya tidak...').\n\nContoh:\nケニーさんはにほんごがわからないはずですよ。アメリカじんですから。\n(Kenny seharusnya tidak mengerti bahasa Jepang. Karena orang Amerika.)"
+    }
+  ]
+}

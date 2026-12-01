@@ -1,0 +1,31 @@
+{
+  "title": "Day 23",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Bentuk Syarat (条件形（じょうけんけい）) — Kata Kerja",
+      "back": "Berarti 'jika / kalau...' melakukan sesuatu:\n• Kel. I: vokal 'i' → 'e' + ば (あいます → あえば, まちます → まてば)\n• Kel. II: ます → れば (たべます → たべれば)\n• Kel. III: きます → くれば | します → すれば\n• Negatif: 〜ない → 〜なければ (あわなければ)"
+    },
+    {
+      "front": "Bentuk Syarat (条件形（じょうけんけい）) — Kata Sifat (い)",
+      "back": "• Positif: coret い ＋ ければ (たかい → たかければ, いい → よければ)\n• Negatif: 〜くない → 〜くなければ (たかくなければ)"
+    },
+    {
+      "front": "Bentuk Syarat (条件形（じょうけんけい）) — Kata Sifat (な) & Kata Benda",
+      "back": "• Positif: ＋ なら (きれいなら, あめなら)\n• Negatif: ＋ じゃなければ (きれいじゃなければ, あめじゃなければ)"
+    },
+    {
+      "front": "Kata Kerja (条件形（じょうけんけい）) ＋ いいですか／いいです",
+      "back": "Meminta saran ('sebaiknya... apa?') atau memberi saran ('sebaiknya...').\n\nContoh:\nさびしいとき、かぞくにでんわすればいいです。\n(Ketika kesepian, sebaiknya menelepon keluarga.)"
+    },
+    {
+      "front": "[Kata Benda] ＋ なら、[Kalimat Rekomendasi]",
+      "back": "Memberikan rekomendasi sesuai topik yang dibicarakan ('Kalau [KB], ...').\n\nContoh:\nうみなら、おきなわがいいですよ。\n(Kalau laut, bagusnya Okinawa.)"
+    },
+    {
+      "front": "[Kata 条件形（じょうけんけい）]、[Kata Futsūkei] ほど、〜",
+      "back": "Menyatakan peningkatan berbanding lurus ('Semakin..., semakin...').\n\nContoh:\nこのおんがくはきけばきくほどいいです。\n(Musik ini semakin didengarkan semakin bagus.)"
+    }
+  ]
+}

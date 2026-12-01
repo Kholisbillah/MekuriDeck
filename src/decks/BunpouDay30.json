@@ -1,0 +1,31 @@
+{
+  "title": "Day 30",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Sonkeigo (尊敬語（そんけいご）) — Kata Kerja Khusus",
+      "back": "Ragam hormat untuk meninggikan aktivitas orang lain:\n• います／きます／いきます → いらっしゃいます\n• たべます／のみます → めしあがります\n• いいます → おっしゃいます\n• みます → ごらんになります\n• します → なさいます | ねます → おやすみになります\n• くれます → くださいます | しっています → ごぞんじです"
+    },
+    {
+      "front": "Sonkeigo (尊敬語（そんけいご）) — Pola Pasif & お〜になります",
+      "back": "1. Bentuk Pasif: かいます → かわれます, します → されます\n2. Pola お ＋ [KK ます] ＋ になります (tidak untuk KK 1 suku kata seperti みます):\n   かえります → おかえりになります\n\nContoh:\nきむらせんせいは4じはんにおもどりになります。\n(Kimura sensei akan kembali pada pukul 4:30.)"
+    },
+    {
+      "front": "Sonkeigo (尊敬語（そんけいご）) — Kalimat Perintah & Permintaan Sopan",
+      "back": "• Kel. I & II: お ＋ [KK ます] ＋ ください (おまちください = Tolong menunggu)\n• Kel. III: ご ＋ [KK します] ＋ ください (ごれんらくください = Tolong menghubungi)\n• KK Khusus: ごらんください, めしあがってください\n• Permintaan halus: [KK て] ＋ くださいませんか"
+    },
+    {
+      "front": "Kenjougo (謙譲語（けんじょうご）) — Kata Kerja Khusus",
+      "back": "Ragam merendahkan diri pembicara di hadapan orang yang dihormati:\n• いきます／きます → まいります | います → おります\n• たべます／のみます／もらいます → いただきます\n• いいます → もうします | します → いたします\n• みます → はいけんします | あいます → おめにかかります\n• ききます／ほうもんします → うかがいます | しっています → ぞんじております"
+    },
+    {
+      "front": "Kenjougo (謙譲語（けんじょうご）) — Pola お／ご〜します",
+      "back": "• Kel. I & II: お ＋ [KK ます] ＋ します (おてつだいします = Saya bantu)\n• Kel. III: ご／お ＋ [KK] ＋ します (ごしょうかいします, おでんわします)\n• Lebih formal: します diganti いたします\n\nContoh:\nおもちしましょうか。\n(Bagaimana kalau saya bawakan?)"
+    },
+    {
+      "front": "Bikago (美化語（びかご）) & Kosakata Keigo Umum",
+      "back": "Memperhalus kata benda/keterangan:\n• 〜さん → 〜さま | わたし → わたくし\n• なまえ → おなまえ | しごと → おしごと | じゅうしょ → ごじゅうしょ\n• うち／いえ → おたく | あのひと → あのかた\n• ここ／そこ／あそこ／どこ → こちら／そちら／あちら／どちら\n• だれ → どなた | どうですか → いかがですか | です → でございます"
+    }
+  ]
+}

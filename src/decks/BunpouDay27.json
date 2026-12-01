@@ -1,0 +1,31 @@
+{
+  "title": "Day 27",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja (Futsūkei) ＋ のは [Deskripsi]",
+      "back": "Mengubah frasa kata kerja menjadi topik kalimat ('[Melakukan sesuatu] itu...').\n\nContoh:\nいけばなをならうのはおもしろいです。\n(Mempelajari ikebana itu menarik.)"
+    },
+    {
+      "front": "Kata Kerja (Futsūkei) ＋ のが [すき／じょうず／はやい dll.]",
+      "back": "Menjadikan aktivitas sebagai subjek untuk kata sifat/kerja yang berpasangan dengan が.\n\nContoh:\nにほんのまつりにいくのがすきです。\n(Saya suka pergi ke festival budaya Jepang.)"
+    },
+    {
+      "front": "Kata Kerja (Futsūkei) ＋ のを [わすれます／しっています dll.]",
+      "back": "Menjadikan aktivitas atau kejadian sebagai objek dari kata kerja transitif.\n\nContoh:\nおみやげをかうのをわすれました。\n(Lupa membeli oleh-oleh.)"
+    },
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) / KB ＋ な] ＋ ので、〜",
+      "back": "Menyatakan alasan ('karena...') dengan nuansa lebih sopan/halus dibanding から.\n\nContoh:\nじこがあったので、おそくなってすみません。\n(Karena ada kecelakaan, maaf saya terlambat.)"
+    },
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) / KB ＋ な] ＋ のに、〜",
+      "back": "Menyatakan pertentangan yang tidak sesuai ekspektasi ('padahal..., tapi...').\n\nContoh:\nもう2かいあったのに、かれはわたしのなまえをおぼえていなかった。\n(Padahal sudah dua kali bertemu, dia tidak ingat namaku.)"
+    },
+    {
+      "front": "[KK Bentuk Kamus ＋ のに / KB ＋ に] [つかう／いい／べんり]",
+      "back": "Menjelaskan kegunaan atau fungsi suatu benda ('untuk...').\n\nContoh:\nふろしきはものをつつむのにつかいます。\n(Furoshiki digunakan untuk membungkus benda.)"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "title": "Day 24",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[Kata Benda] ＋ で (Penyebab / Gara-gara)",
+      "back": "Menyatakan penyebab ('karena / gara-gara...'), umumnya untuk hal negatif atau musibah.\n\nContoh:\nたいふうできがたおれました。\n(Pohon tumbang karena angin topan.)"
+    },
+    {
+      "front": "[KK / KS / KB (Futsūkei)] ＋ そうです (Katanya / Kabarnya)",
+      "back": "Menyampaikan kabar dari sumber lain ('katanya...'). Sumber diawali 〜によると ('menurut...').\n\nContoh:\nてんきよほうによると、あしたはゆきでさむいそうです。\n(Menurut prakiraan cuaca, katanya besok dingin karena salju.)"
+    },
+    {
+      "front": "[KK ます / KS (い) coret い / KS (な)] ＋ そうです (Kelihatannya)",
+      "back": "Dugaan visual ('kelihatannya...'). Pengecualian: いい → よさそう | ない → なさそう.\n\nContoh:\nもうすぐあめがふりそうですね。\n(Kelihatannya akan segera turun hujan, ya.)"
+    },
+    {
+      "front": "[KS] そう に ＋ Kata Kerja / [KS] そう な ＋ Kata Benda",
+      "back": "Menggabungkan kesan 'kelihatannya...' dengan kata kerja atau kata benda.\n\nContoh:\nたのしそうにべんきょうしています。\n(Belajar dengan terlihat senang.)"
+    },
+    {
+      "front": "[KK / KS (い) Futsūkei | KS (な) ＋ な | KB ＋ の] ＋ ようです",
+      "back": "Dugaan subjektif dari apa yang diamati/dirasakan ('sepertinya...').\n\nContoh:\nはしがこわれたようですね。\n(Sepertinya jembatannya rusak, ya.)"
+    }
+  ]
+}

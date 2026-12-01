@@ -1,0 +1,31 @@
+{
+  "title": "Day 1",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[Topik] は [Tempat] に います／あります",
+      "back": "Keberadaan topik di suatu tempat.\n• います (hidup) / あります (benda mati)\n\nContoh:\nりんごはつくえのうえにあります。\n(Apel ada di atas meja.)"
+    },
+    {
+      "front": "[Tempat] に [Subjek] が います／あります",
+      "back": "Menyebutkan benda/orang yang ada di suatu tempat.\n• Negatif total: だれもいません / なにもありません\n\nContoh:\nいえのまえにパンやがあります。\n(Ada toko roti di depan rumah.)"
+    },
+    {
+      "front": "[Benda] が／は [Jumlah] います／あります",
+      "back": "Menyatakan jumlah keberadaan benda/orang.\n\nContoh:\nあねがひとりいます。\n(Saya punya satu kakak perempuan.)"
+    },
+    {
+      "front": "[Benda] を [Jumlah] ＋ Kata Kerja",
+      "back": "Menyatakan jumlah objek tindakan (tanpa partikel setelah angka).\n\nContoh:\nみかんをふたつたべました。\n(Makan dua buah jeruk.)"
+    },
+    {
+      "front": "Perubahan Kata Sifat (い) — Tenses",
+      "back": "(+) 〜いです | (-) 〜くないです\n(+) Lampau: 〜かったです\n(-) Lampau: 〜くなかったです\n\nContoh:\nきのうはあつくなかったです。\n(Kemarin tidak panas.)"
+    },
+    {
+      "front": "Perubahan Kata Sifat (な) — Tenses",
+      "back": "(+) 〜です | (-) 〜じゃありません\n(+) Lampau: 〜でした\n(-) Lampau: 〜じゃありませんでした\n\nContoh:\nきのうのパーティーはにぎやかでした。\n(Pesta kemarin ramai.)"
+    }
+  ]
+}

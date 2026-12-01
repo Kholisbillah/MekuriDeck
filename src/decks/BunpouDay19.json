@@ -1,0 +1,27 @@
+{
+  "title": "Day 19",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "KK Intransitif (自動詞（じどうし）) (bentuk て) ＋ います",
+      "back": "Menyatakan kondisi benda yang sedang terjadi apa adanya (tanpa fokus pelaku).\n\nContoh:\nドアがあいています。\n(Pintunya terbuka.)"
+    },
+    {
+      "front": "KK Transitif (他動詞（たどうし）) (bentuk て) ＋ あります",
+      "back": "Menyatakan hasil kondisi benda karena tindakan yang sengaja dilakukan seseorang.\n\nContoh:\nドアがあけてあります。\n(Pintunya sudah dibuka [sengaja oleh seseorang].)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ しまいます／しまいました (Ketuntasan)",
+      "back": "Menyatakan akan menyelesaikan (〜てしまいます) atau telah tuntas menyelesaikan (〜てしまいました) aktivitas.\n\nContoh:\nもうかいぎしつをかたづけてしまいました。\n(Sudah selesai membereskan ruang rapat.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ しまいます／しまいました (Kekhawatiran / Penyesalan)",
+      "back": "Nuansa khawatir akan terjadi (〜てしまいます) atau kecewa/menyayangkan telah terjadi (〜てしまいました).\n\nContoh:\nつうちょうをなくしてしまった。\n(Telah menghilangkan buku tabungan.)"
+    },
+    {
+      "front": "Kata Keterangan まだ ＋ Bentuk Kata Kerja",
+      "back": "• まだ ＋ 〜ます / Kamus → Masih akan...\n• まだ ＋ 〜ています → Masih sedang...\n• まだ ＋ 〜ません / ない → Belum mau...\n• まだ ＋ 〜ていません → Belum...\n\nContoh:\nあさごはんをまだたべていません。\n(Belum makan pagi.)"
+    }
+  ]
+}

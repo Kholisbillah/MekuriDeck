@@ -1,0 +1,31 @@
+{
+  "title": "Day 18",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[KK / KS / KB (Futsūkei)] ＋ と 思います（おもいます）",
+      "back": "Menyatakan pendapat pribadi ('saya berpikir bahwa...').\n\nContoh:\nあのふたりはすぐけっこんするとおもいます。\n(Saya berpikir bahwa mereka berdua akan segera menikah.)"
+    },
+    {
+      "front": "[Kutipan Langsung / Futsūkei] ＋ と 言います（いいます）",
+      "back": "Menyampaikan ucapan orang lain ('berkata bahwa...').\n\nContoh:\nあきみさんはぼうねんかいはまさおさんのいえでするといいました。\n(Akimi berkata bahwa pesta akhir tahun akan dilakukan di rumah Masao.)"
+    },
+    {
+      "front": "[KK / KS / KB (Futsūkei)] ＋ と 聞きました（ききました）",
+      "back": "Menyampaikan kabar yang didengar dari orang lain ('saya mendengar bahwa...'). Kasual: 〜って聞いた.\n\nContoh:\nせんしゅう、かなさんのあかちゃんがうまれたとききました。\n(Saya mendengar bahwa bayi Kana telah lahir minggu lalu.)"
+    },
+    {
+      "front": "[Kata Benda / Frasa] ＋ という [Kata Benda]",
+      "back": "Menyebutkan nama atau istilah ('yang bernama... / yang disebut dengan...').\n\nContoh:\n「すきや」というレストランをしっていますか。\n(Apakah tahu restoran yang bernama 'Sukiya'?)"
+    },
+    {
+      "front": "[Kanji / Frasa] は 何（なん）と 読みます（よみます）か",
+      "back": "Menanyakan atau menjelaskan cara baca tulisan ('dibaca...').\n\nContoh:\nこのかんじはなんとよみますか。—「たちいりきんし」とよみます。\n(Kanji ini dibaca apa? — Dibaca 'tachi iri kinshi'.)"
+    },
+    {
+      "front": "[Orang] に [Isi Pesan (Futsūkei)] と 伝えてください（つたえてください）",
+      "back": "Menitipkan pesan kepada orang lain ('tolong sampaikan bahwa...').\n\nContoh:\nななみさんにきょうは30ぷんほどおくれるとつたえてください。\n(Tolong sampaikan kepada Nanami bahwa hari ini akan terlambat sekitar 30 menit.)"
+    }
+  ]
+}

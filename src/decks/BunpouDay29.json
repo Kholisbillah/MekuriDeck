@@ -1,0 +1,35 @@
+{
+  "title": "Day 29",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja → Bentuk Pasif (受け身（うけみ）)",
+      "back": "Berarti 'di...' (dikenai tindakan):\n• Kel. I: vokal 'i' → 'a' + れます (かきます → かかれます, まちます → またれます)\n• Kel. II: ます → られます (たべます → たべられます)\n• Kel. III: きます → こられます | します → されます"
+    },
+    {
+      "front": "Kalimat Pasif (受け身（うけみ）) — Pola & Nuansa",
+      "back": "• Netral / Menderita: [Penerima] は [Pelaku] に (Objek を) KK Pasif\n• Karya besar: [Karya] は [Pencipta] によって KK Pasif\n\nContoh:\nおとうとはちちにほめられました。\n(Adik laki-laki saya dipuji oleh ayah.)"
+    },
+    {
+      "front": "Perubahan Kata Kerja → Bentuk Kausatif (使役（しえき）)",
+      "back": "Berarti 'menyuruh / mengizinkan / membiarkan...':\n• Kel. I: vokal 'i' → 'a' + せます (かきます → かかせます, まちます → またせます)\n• Kel. II: ます → させます (たべます → たべさせます)\n• Kel. III: きます → こさせます | します → させます"
+    },
+    {
+      "front": "Kalimat Kausatif (使役（しえき）) — Intransitif vs Transitif",
+      "back": "• KK Intransitif: [Pemberi] は [Penerima] を KK Shieki\n• KK Transitif: [Pemberi] は [Penerima] に [Objek] を KK Shieki\n\nContoh:\nはははわたしにたまごをかわせた。\n(Ibu menyuruhku untuk beli telur.)"
+    },
+    {
+      "front": "Kata Kerja Kausatif (使役（しえき）) (bentuk て) ＋ いただけませんか",
+      "back": "Meminta izin melakukan sesuatu secara halus ('Tidak bisakah Anda mengizinkan saya...?'). Semua KK Shieki diubah ke bentuk て seperti Kel. II.\n\nContoh:\nかいぎしつをつかわせていただけませんか。\n(Tidak bisakah Anda mengizinkan saya menggunakan ruang rapat?)"
+    },
+    {
+      "front": "Perubahan Kata Kerja → Kausatif-Pasif (使役受け身（しえきうけみ）)",
+      "back": "Berarti 'disuruh... / dibuat menjadi...' (ubah ke Shieki lalu ganti ます → られます):\n• Kel. I: かきます → かかせられます (pendek: かかされます, kecuali akhiran し)\n• Kel. II: たべます → たべさせられます\n• Kel. III: きます → こさせられます | します → させられます"
+    },
+    {
+      "front": "Kalimat Kausatif-Pasif (使役受け身（しえきうけみ）)",
+      "back": "Pola: [Penerima] は [Pemberi] に (Objek を) KK Shieki-Ukemi\n\nContoh:\nわたしはぶちょうにかんこくにしゅっちょうさせられました。\n(Saya disuruh oleh manajer untuk perjalanan dinas ke Korea.)"
+    }
+  ]
+}

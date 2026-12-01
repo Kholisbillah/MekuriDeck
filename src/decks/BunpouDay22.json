@@ -1,0 +1,23 @@
+{
+  "title": "Day 22",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja Perintah Singkat (命令形（めいれいけい）) — Pembentukan",
+      "back": "Perintah darurat/kasar ('...lah!' / '...!' ):\n• Kel. I: vokal 'i' → 'e' (かきます → かけ, とります → とれ)\n• Kel. II: ます → ろ (たべます → たべろ, みます → みろ)\n• Kel. III: きます → こい | します → しろ"
+    },
+    {
+      "front": "Kata Kerja Perintah Singkat (命令形（めいれいけい）) — Penggunaan",
+      "back": "Untuk situasi darurat, rambu tertulis, menyemangati, atau instruksi ke teman akrab/junior (partikel は/を/が sering dihilangkan).\n\nContoh:\nかじだ！はしれ！\n(Kebakaran! Lari!)"
+    },
+    {
+      "front": "Kata Kerja Larangan Singkat (禁止形（きんしけい）)",
+      "back": "Pola: Kata Kerja Bentuk Kamus ＋ な ('jangan...!'). Berlaku untuk semua kelompok.\n\nContoh:\nあぶない！そこにたつな！\n(Bahaya! Jangan berdiri di situ!)"
+    },
+    {
+      "front": "[KK Futsūkei / KB の] ＋ とおりに、[Aktivitas]",
+      "back": "Melakukan sesuatu 'sesuai dengan...' instruksi, contoh, atau penjelasan.\n\nContoh:\nこのせんのとおりに、きってください。\n(Tolong potong sesuai dengan garis ini.)"
+    }
+  ]
+}

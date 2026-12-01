@@ -1,0 +1,23 @@
+{
+  "title": "Day 11",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja → Bentuk た (Lampau Pendek)",
+      "back": "• Sama seperti bentuk て (て → た, で → だ)\n• Kel. I: あいます → あった | いきます → いった\n• Kel. II: たべます → たべた\n• Kel. III: きます → きた | します → した"
+    },
+    {
+      "front": "Kata Kerja (bentuk た) ＋ ことが あります",
+      "back": "Menyatakan pengalaman ('pernah...'). Negatif: 〜たことがありません.\n\nContoh:\nさしみをたべたことがあります。\n(Pernah makan Sashimi.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk た) り、Kata Kerja (bentuk た) り します",
+      "back": "Menyebutkan beberapa contoh aktivitas yang dilakukan secara acak/berurutan ('... dan lain-lain').\n\nContoh:\nにちようびはへやをそうじしたり、せんたくしたりします。\n(Hari Minggu, membersihkan kamar, mencuci baju, dll.)"
+    },
+    {
+      "front": "[KK Bentuk た / KB の] あとで、[Aktivitas]",
+      "back": "Menyatakan 'setelah...' melakukan sesuatu.\n\nContoh:\nしゅくだいをしたあとで、ゲームをします。\n(Setelah mengerjakan PR, bermain game.)"
+    }
+  ]
+}

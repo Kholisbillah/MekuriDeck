@@ -1,0 +1,27 @@
+{
+  "title": "Day 14",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Teineikei (丁寧形（ていねいけい）) → Futsūkei (普通形（ふつうけい）) — Kata Kerja",
+      "back": "Ragam biasa/informal (tidak mengubah arti):\n• 〜ます → bentuk kamus (よむ)\n• 〜ません → bentuk ない (よまない)\n• 〜ました → bentuk た (よんだ)\n• 〜ませんでした → 〜なかった (よまなかった)"
+    },
+    {
+      "front": "Perubahan Teineikei → Futsūkei — Kata Sifat",
+      "back": "• KS (い): hapus です (あつい / あつくない / あつかった / あつくなかった)\n• KS (な): です → だ | でした → だった | じゃありません → じゃない | じゃありませんでした → じゃなかった"
+    },
+    {
+      "front": "Bentuk 'Harus' Informal (Futsūkei)",
+      "back": "• 〜なければなりません → 〜なければならない / 〜なきゃ\n• 〜ないといけません → 〜ないといけない / 〜ないと\n• 〜なくてはなりません → 〜なくちゃならない / 〜なくちゃ"
+    },
+    {
+      "front": "Kata Keterangan けど (Tengah Kalimat)",
+      "back": "Berfungsi sebagai 'tapi' (pengganti が) atau intro kalimat.\n\nContoh:\nこのほんはたかいけど、よくない。\n(Buku ini mahal tapi enggak bagus.)"
+    },
+    {
+      "front": "[KK / KS / KB (Futsūkei)] ＋ でしょう？",
+      "back": "Menegaskan maksud/konfirmasi ('... kan?' / 'bukan?').\n\nContoh:\nあしたはパーティーにくるでしょう？\n(Besok datang ke pesta, kan?)"
+    }
+  ]
+}

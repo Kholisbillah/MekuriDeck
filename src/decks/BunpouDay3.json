@@ -1,0 +1,27 @@
+{
+  "title": "Day 3",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[KB 1] は [KB 2] より [Kata Sifat] です",
+      "back": "Perbandingan dua hal (より = daripada).\n\nContoh:\nほっかいどうはおきなわよりすずしいです。\n(Hokkaido lebih sejuk daripada Okinawa.)"
+    },
+    {
+      "front": "[KB 1] と [KB 2] と どちらが [Kata Sifat] ですか",
+      "back": "Menanyakan perbandingan 2 hal. Jawab dengan: 〜の方（ほう）が〜です.\n\nContoh:\nQ: にほんごとえいごとどちらがむずかしいですか。\nA: えいごのほうがむずかしいです。"
+    },
+    {
+      "front": "[Kata Benda] が 欲しい（ほしい） です",
+      "back": "Keinginan memiliki benda (negatif: ほしくないです).\n\nContoh:\nあたらしいくるまがほしいです。\n(Ingin mobil baru.)"
+    },
+    {
+      "front": "[Kata Kerja (coret ます)] ＋ たいです",
+      "back": "Keinginan melakukan aktivitas (negatif: 〜たくないです).\n\nContoh:\nあたらしいくるまをかいたいです。\n(Ingin beli mobil baru.)"
+    },
+    {
+      "front": "[Kalimat 1] が、[Kalimat 2]",
+      "back": "Partikel が menghubungkan dua pernyataan yang bertentangan (tapi).\n\nContoh:\nきれいですが、せまいです。\n(Bersih tapi sempit.)"
+    }
+  ]
+}

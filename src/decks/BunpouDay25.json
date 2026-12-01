@@ -1,0 +1,19 @@
+{
+  "title": "Day 25",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[KK Bentuk Kamus / KB の] ＋ ために、[Aktivitas]",
+      "back": "Menyatakan tujuan ('untuk / demi...') yang melibatkan usaha/pengorbanan.\n\nContoh:\nかぞくのためにいえをたてようとおもっています。\n(Saya bermaksud membangun rumah untuk keluarga.)"
+    },
+    {
+      "front": "[Frasa Tanya ＋ Kata Tanya (Futsūkei)] ＋ か、[Kalimat Utama]",
+      "back": "Menyisipkan pertanyaan berketerangan (kapan, di mana, siapa, dll.) di tengah kalimat.\n\nContoh:\nひでくんはいつひっこしするか、しらない。\n(Aku tidak tahu kapan Hide akan pindah.)"
+    },
+    {
+      "front": "[Frasa Tanya Tanpa Kata Tanya (Futsūkei)] ＋ かどうか、[Kalimat Utama]",
+      "back": "Menyisipkan pertanyaan ya/tidak ('...atau tidak / ...atau belum') di tengah kalimat.\n\nContoh:\nひでくんはもうひっこししたかどうか、しらない。\n(Apakah Hide sudah pindah atau belum, aku tidak tahu.)"
+    }
+  ]
+}

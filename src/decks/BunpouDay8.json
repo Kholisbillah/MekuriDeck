@@ -1,0 +1,31 @@
+{
+  "title": "Day 8",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja → Bentuk Kamus (辞書形（じしょけい）)",
+      "back": "• Kel. I: vokal 'i' sebelum ます → vokal 'u' (あいます → あう, かきます → かく)\n• Kel. II: ます → る (たべます → たべる, みます → みる)\n• Kel. III: きます → くる | します → する"
+    },
+    {
+      "front": "[Subjek] は [Kata Benda] が できます",
+      "back": "Menyatakan kemampuan/keahlian berupa kata benda ('bisa...').\n\nContoh:\nわたしはりょうりができます。\n(Saya bisa masak.)"
+    },
+    {
+      "front": "[Subjek] は [KK Bentuk Kamus] こと が できます",
+      "back": "Menyatakan kemampuan melakukan suatu aktivitas ('bisa...').\n\nContoh:\nわたしはにほんりょうりをつくることができます。\n(Saya bisa membuat masakan Jepang.)"
+    },
+    {
+      "front": "しゅみ は [KB / KK Bentuk Kamus こと] です",
+      "back": "Menyatakan hobi berupa benda maupun aktivitas.\n\nContoh:\nわたしのしゅみはしょうせつをよむことです。\n(Hobi saya adalah membaca novel.)"
+    },
+    {
+      "front": "[KK Bentuk Kamus / KB の] まえに、[Aktivitas]",
+      "back": "Menyatakan 'sebelum...' melakukan sesuatu.\n\nContoh:\nねるまえに、おんがくをききます。\n(Sebelum tidur, mendengarkan musik.)"
+    },
+    {
+      "front": "[Durasi Waktu] まえに、[Aktivitas Lampau]",
+      "back": "Jika didahului durasi waktu, まえに berarti '... yang lalu'.\n\nContoh:\n3ねんまえに、フランスへいきました。\n(3 tahun yang lalu, pergi ke Prancis.)"
+    }
+  ]
+}

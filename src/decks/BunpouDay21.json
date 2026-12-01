@@ -1,0 +1,27 @@
+{
+  "title": "Day 21",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja → Bentuk Ajakan (意向形（いこうけい）)",
+      "back": "• Kel. I: vokal 'i' → 'o' + う (あいます → あおう, まちます → まとう)\n• Kel. II: ます → よう (たべます → たべよう)\n• Kel. III: きます → こよう | します → しよう"
+    },
+    {
+      "front": "Kata Kerja (意向形（いこうけい）) — Ajakan Informal",
+      "back": "Ajakan santai ('ayo...') untuk teman akrab, keluarga, atau yang lebih muda.\n\nContoh:\nいま いこうか。\n(Gimana kalau pergi sekarang?)"
+    },
+    {
+      "front": "Kata Kerja (意向形（いこうけい）) ＋ と 思っています（おもっています）",
+      "back": "Maksud/rencana dalam waktu dekat ('saya bermaksud...').\n• Baru terpikir: 〜と思います | Tidak bermaksud: 〜とは思いません\n\nContoh:\nわたしはボランティアにさんかしようとおもっています。\n(Saya bermaksud berpartisipasi dalam volunteer.)"
+    },
+    {
+      "front": "[KK Bentuk Kamus / Bentuk ない] ＋ つもり です",
+      "back": "Rencana/niat yang lebih kuat dibanding 意向形 ('berencana untuk...').\n\nContoh:\nさらいげつ かいしゃをやめるつもりです。\n(Dua bulan lagi saya berencana berhenti dari perusahaan.)"
+    },
+    {
+      "front": "[KK Bentuk Kamus / KB の] ＋ 予定（よてい） です",
+      "back": "Rencana terjadwal yang sifatnya lebih pasti/resmi ('jadwalnya akan...').\n\nContoh:\nひこうきは7じにつくよていです。\n(Jadwal pesawatnya akan tiba pukul 7.)"
+    }
+  ]
+}

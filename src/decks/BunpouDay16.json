@@ -1,0 +1,31 @@
+{
+  "title": "Day 16",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja (bentuk て) ＋ も / (bentuk ない) ＋ くても",
+      "back": "Pertentangan 'meskipun...' untuk kata kerja (positif / negatif).\n\nContoh:\nまいにちはたらいても、ほんをよむじかんがあります。\n(Meskipun setiap hari bekerja, ada waktu membaca buku.)"
+    },
+    {
+      "front": "Kata Sifat (い) <s>い</s> ＋ くても / (bentuk ない) ＋ くても",
+      "back": "Pertentangan 'meskipun...' untuk kata sifat (い).\n\nContoh:\nいそがしくても、しけんのじゅんびをしないと。\n(Meskipun sibuk, harus melakukan persiapan ujian.)"
+    },
+    {
+      "front": "Kata Sifat (な) / Kata Benda ＋ でも（じゃなくても）",
+      "back": "Pertentangan 'meskipun...' untuk kata sifat (な) & kata benda.\n\nContoh:\nやすみでも、きのうのレッスンをふくしゅうします。\n(Meskipun libur, mengulang pelajaran kemarin.)"
+    },
+    {
+      "front": "[Kata Benda Salah] ＋ じゃなくて、[Kata Benda Benar]",
+      "back": "Menyangkal sekaligus membenarkan ('bukan..., melainkan...').\n\nContoh:\nにほんのかんじじゃなくて、ちゅうごくのかんじですよ。\n(Bukan kanji Jepang, melainkan kanji Cina.)"
+    },
+    {
+      "front": "[KK / KS (い) (Futsūkei) | KS (な) / KB] ＋ でしょう",
+      "back": "Dugaan dengan tingkat keyakinan tinggi ('mungkin...').\n\nContoh:\nあしたはじゅぎょうがないでしょう。\n(Besok mungkin tidak ada pelajaran.)"
+    },
+    {
+      "front": "[KK / KS (い) (Futsūkei) | KS (な) / KB] ＋ かもしれません",
+      "back": "Kemungkinan yang kepastiannya lebih rendah ('mungkin / barangkali...').\n\nContoh:\nきょうのじゅぎょうは3じにはじまるかもしれない。\n(Pelajaran hari ini kemungkinan mulai jam 3.)"
+    }
+  ]
+}

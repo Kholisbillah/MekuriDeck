@@ -1,0 +1,23 @@
+{
+  "title": "Day 7",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja (bentuk て) ＋ も いいです",
+      "back": "Kalimat perizinan ('boleh...'). Tanya: 〜てもいいですか.\n\nContoh:\nじしょをみてもいいです。\n(Boleh melihat kamus.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ は いけません",
+      "back": "Kalimat larangan sopan ('tidak boleh...').\n\nContoh:\nきょうしつのなかでぼうしをかぶってはいけません。\n(Tidak boleh memakai topi di dalam kelas.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て)、Kata Kerja (bentuk て)",
+      "back": "Menyatakan rangkaian aktivitas yang dilakukan secara berurutan.\n\nContoh:\nあさ6じにおきて、ジョギングをして、それからシャワーをあびます。\n(Pagi bangun jam 6, joging, kemudian mandi shower.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ から、[Aktivitas Berikutnya]",
+      "back": "Menyatakan 'setelah...' selesai melakukan suatu tindakan, lalu melakukan hal lain.\n\nContoh:\nいえにかえってから、しゅくだいをします。\n(Setelah pulang ke rumah, mengerjakan PR.)"
+    }
+  ]
+}

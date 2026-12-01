@@ -1,0 +1,23 @@
+{
+  "title": "Day 26",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "[KK Potensial (可能形（かのうけい）) Kamus / KK ない] ＋ ように、[Cara]",
+      "back": "Menyatakan tujuan ('supaya / agar...'), diikuti cara yang ditempuh.\n\nContoh:\nあさはやくおきられるように、ねるまえにアラームをせっていしておきます。\n(Agar bisa bangun pagi-pagi, terlebih dahulu menyetel alarm sebelum tidur.)"
+    },
+    {
+      "front": "[KK Bentuk Kamus / Bentuk ない] ＋ ように しています",
+      "back": "Menyatakan kebiasaan yang diusahakan ('berusaha untuk / mengusahakan agar tidak...').\n\nContoh:\nまいにちすくなくとも30ぷんうんどうするようにしています。\n(Setiap hari berusaha untuk berolahraga paling sedikit 30 menit.)"
+    },
+    {
+      "front": "Kata Kerja Potensial (可能形（かのうけい）) ＋ ように なりました",
+      "back": "Perubahan kemampuan dari tidak bisa menjadi bisa ('menjadi bisa...').\n\nContoh:\n3かげつにほんにすんでいてから、にほんのりょうりがつくれるようになりました。\n(Setelah tinggal di Jepang selama 3 bulan, menjadi bisa membuat masakan Jepang.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk ない) <s>い</s> ＋ く なりました",
+      "back": "Perubahan kondisi/kemampuan dari bisa/ada menjadi tidak bisa/tidak ada ('jadi tidak bisa / jadi tidak ada...').\n\nContoh:\nいそがしいですから、あそびにいけなくなりました。\n(Karena sibuk, jadi tidak bisa pergi untuk bermain.)"
+    }
+  ]
+}

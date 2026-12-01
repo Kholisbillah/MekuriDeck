@@ -1,0 +1,27 @@
+{
+  "title": "Day 6",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Perubahan Kata Kerja Kelompok I → Bentuk て",
+      "back": "• い・ち・り → って (あいます → あって)\n• び・み・に → んで (あそびます → あそんで)\n• き → いて (かきます → かいて) | ぎ → いで (およぎます → およいで)\n• し → して (はなします → はなして) | *Pengecualian: いきます → いって"
+    },
+    {
+      "front": "Perubahan Kata Kerja Kelompok II & III → Bentuk て",
+      "back": "• Kelompok II (vokal e + ます, みます, かります, おきます): coret ます + て (たべます → たべて)\n• Kelompok III: きます → きて | します → して (べんきょうします → べんきょうして)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ ください",
+      "back": "Kalimat perintah sopan ('tolong...' / 'silakan...').\n\nContoh:\nきょうしつにはいってください。\n(Silakan masuk ke ruang kelas.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ います (Sedang berlangsung)",
+      "back": "Menyatakan aktivitas yang sedang dilakukan saat ini.\n\nContoh:\nいま、ばんごはんをつくっています。\n(Sekarang sedang membuat makan malam.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ います (Keberlanjutan / Keadaan)",
+      "back": "Menyatakan keadaan/pekerjaan yang terus berlangsung (tinggal, bekerja, kenal).\n\nContoh:\nわたしはにほんにすんでいます。\n(Saya tinggal di Jepang.)"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Day 9",
+  "category": "Bunpou JFT",
+  "color": "sage",
+  "cards": [
+    {
+      "front": "Kata Kerja (bentuk て) ＋ おきます",
+      "back": "Melakukan sesuatu 'terlebih dahulu' (persiapan/prioritas) atau membiarkan suatu kondisi.\n\nContoh:\nりょこうのまえに、ひこうきのチケットをよやくしておきます。\n(Sebelum traveling, terlebih dahulu memesan tiket pesawat.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ みます",
+      "back": "Menyatakan 'mencoba melakukan...' suatu hal.\n\nContoh:\nえきいんにきいてみます。\n(Mencoba bertanya kepada petugas stasiun.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て) ＋ 来ます（きます）",
+      "back": "Pergi ke suatu tempat melakukan aktivitas, lalu kembali lagi ke tempat semula.\n\nContoh:\nちょっとコーヒーをかってきます。\n(Beli kopi sebentar lalu kembali ke sini.)"
+    },
+    {
+      "front": "Kata Kerja (bentuk て)、Kata Kerja",
+      "back": "Melakukan aktivitas kedua dengan cara/keadaan melakukan aktivitas pertama.\n\nContoh:\nかさをもって、でかけます。\n(Pergi keluar dengan membawa payung.)"
+    }
+  ]
+}
