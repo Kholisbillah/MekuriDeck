@@ -109,7 +109,7 @@ export const GlassFolder = memo(function GlassFolder({
 
   return (
     <div
-      className={`folder-item group relative select-none ${index < 10 ? 'animate-rise' : ''}`}
+      className={`${menuOpen ? 'z-30' : 'folder-item'} group relative select-none ${index < 10 ? 'animate-rise' : ''}`}
       style={index < 10 ? { animationDelay: `${index * 25}ms` } : undefined}
     >
       {/* Interactive Folder Shape */}
