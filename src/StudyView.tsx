@@ -423,8 +423,8 @@ export function StudyView({
         </div>
 
         {/* 3D Stacked Deck Stage (3-card sliding window) */}
-        <div className="flex flex-1 items-center justify-center py-6 sm:py-10">
-          <div className="card-scene relative w-full max-w-[540px] min-h-[380px] sm:min-h-[450px]">
+        <div className="flex flex-1 min-h-0 items-center justify-center py-5 sm:py-8">
+          <div className="card-scene relative h-full max-h-[520px] min-h-[360px] w-full max-w-[540px] sm:max-h-[540px]">
             {[...windowCards].reverse().map((item, revIdx) => {
               const stackOffset = windowCards.length - 1 - revIdx;
               const isRevealMode = cardMode === 'reveal';
@@ -469,7 +469,7 @@ export function StudyView({
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerCancel}
                   aria-label={isRevealMode ? 'Reveal answer or swipe card' : 'Flip or swipe card'}
-                  className={`card-flipper relative min-h-[380px] w-full select-none text-left sm:min-h-[450px] ${
+                  className={`card-flipper relative h-full w-full select-none text-left ${
                     !isRevealMode && flipped ? 'is-flipped' : ''
                   } ${enterFromLeft ? 'animate-card-enter-left' : ''}`}
                   style={{
@@ -482,7 +482,7 @@ export function StudyView({
                     /* Single-Side Reveal Mode: front stays steady, answer smoothly unblurs & fades in/out below */
                     <div
                       ref={frontFaceRef}
-                      className={`absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.11] bg-[#1C1D20] px-7 py-8 shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
+                      className="absolute inset-0 overflow-hidden rounded-[28px] border border-white/[0.11] bg-[#1C1D20] shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
                     >
                       <div
                         ref={frontGlowRef}
@@ -490,50 +490,54 @@ export function StudyView({
                         style={{ opacity: 0 }}
                       />
 
-                      <p
-                        style={{
-                          fontSize: `${frontSize}px`,
-                          wordBreak: 'keep-all',
-                          overflowWrap: 'anywhere',
-                        }}
-                        className="animate-card-text-fade-in relative z-10 max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
-                      >
-                        {renderCardText(item.front)}
-                      </p>
+                      <div className="relative z-10 flex h-full w-full flex-col overflow-y-auto overscroll-contain px-6 py-7 md:px-10 sm:py-10">
+                        <div className={`my-auto flex w-full flex-col ${alignClasses}`}>
+                          <p
+                            style={{
+                              fontSize: `${frontSize}px`,
+                              wordBreak: 'keep-all',
+                              overflowWrap: 'anywhere',
+                            }}
+                            className="animate-card-text-fade-in max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
+                          >
+                            {renderCardText(item.front)}
+                          </p>
 
-                      {/* Subtle hairline divider */}
-                      <div
-                        className={`relative z-10 my-5 h-px w-12 rounded-full bg-white/[0.12] transition-opacity duration-[260ms] ease-out ${
-                          flipped ? 'opacity-100' : 'opacity-40'
-                        }`}
-                      />
+                          {/* Subtle hairline divider */}
+                          <div
+                            className={`my-4 h-px w-12 shrink-0 rounded-full bg-white/[0.12] transition-opacity duration-[260ms] ease-out ${
+                              flipped ? 'opacity-100' : 'opacity-40'
+                            }`}
+                          />
 
-                      {/* Smooth Reveal / Hide Answer Area */}
-                      <div className="relative z-10 w-full">
-                        <p
-                          style={{
-                            fontSize: `${backSize}px`,
-                            wordBreak: 'keep-all',
-                            overflowWrap: 'anywhere',
-                          }}
-                          aria-hidden={!flipped}
-                          className={`max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,filter,transform] ${
-                            flipped
-                              ? 'opacity-100 blur-0 translate-y-0 scale-100'
-                              : 'opacity-0 blur-[10px] translate-y-1.5 scale-[0.98] pointer-events-none'
-                          }`}
-                        >
-                          {renderCardText(item.back)}
-                        </p>
+                          {/* Smooth Reveal / Hide Answer Area */}
+                          <div className="relative w-full">
+                            <p
+                              style={{
+                                fontSize: `${backSize}px`,
+                                wordBreak: 'keep-all',
+                                overflowWrap: 'anywhere',
+                              }}
+                              aria-hidden={!flipped}
+                              className={`max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,filter,transform] ${
+                                flipped
+                                  ? 'opacity-100 blur-0 translate-y-0 scale-100'
+                                  : 'opacity-0 blur-[10px] translate-y-1.5 scale-[0.98] pointer-events-none'
+                              }`}
+                            >
+                              {renderCardText(item.back)}
+                            </p>
 
-                        <span
-                          aria-hidden={flipped}
-                          className={`pointer-events-none absolute inset-x-0 top-0 text-xs text-[#686870] transition-[opacity,transform] duration-[220ms] ease-out ${
-                            flipped ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
-                          }`}
-                        >
-                          Tap to reveal
-                        </span>
+                            <span
+                              aria-hidden={flipped}
+                              className={`pointer-events-none absolute inset-x-0 top-0 text-xs text-[#686870] transition-[opacity,transform] duration-[220ms] ease-out ${
+                                flipped ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+                              }`}
+                            >
+                              Tap to reveal
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ) : (
@@ -541,7 +545,7 @@ export function StudyView({
                       {/* Front Face — solid opaque, no opacity fade; backface-visibility hides it when flipped */}
                       <div
                         ref={frontFaceRef}
-                        className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
+                        className="card-face card-front absolute inset-0 rounded-[28px] border border-white/[0.1] bg-[#1C1D20] shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
                       >
                         <div
                           ref={frontGlowRef}
@@ -549,22 +553,26 @@ export function StudyView({
                           style={{ opacity: 0 }}
                         />
                         <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
-                        <p
-                          style={{
-                            fontSize: `${frontSize}px`,
-                            wordBreak: 'keep-all',
-                            overflowWrap: 'anywhere',
-                          }}
-                          className="animate-card-text-fade-in relative z-10 max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
-                        >
-                          {renderCardText(item.front)}
-                        </p>
+                        <div className="relative z-10 flex h-full w-full flex-col overflow-y-auto overscroll-contain px-6 py-7 md:px-10 sm:py-10">
+                          <div className={`my-auto flex w-full flex-col ${alignClasses}`}>
+                            <p
+                              style={{
+                                fontSize: `${frontSize}px`,
+                                wordBreak: 'keep-all',
+                                overflowWrap: 'anywhere',
+                              }}
+                              className="animate-card-text-fade-in max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
+                            >
+                              {renderCardText(item.front)}
+                            </p>
+                          </div>
+                        </div>
                       </div>
 
                       {/* Back Face — solid opaque, no opacity fade; backface-visibility hides it when un-flipped */}
                       <div
                         ref={backFaceRef}
-                        className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_32px_rgba(0,0,0,0.4)] md:px-10 sm:py-12 ${alignClasses}`}
+                        className="card-face card-back absolute inset-0 rounded-[28px] border border-white/[0.14] bg-[#222428] shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_32px_rgba(0,0,0,0.4)]"
                       >
                         <div
                           ref={backGlowRef}
@@ -572,16 +580,20 @@ export function StudyView({
                           style={{ opacity: 0 }}
                         />
                         <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
-                        <p
-                          style={{
-                            fontSize: `${backSize}px`,
-                            wordBreak: 'keep-all',
-                            overflowWrap: 'anywhere',
-                          }}
-                          className="relative z-10 max-w-[90%] whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA]"
-                        >
-                          {renderCardText(item.back)}
-                        </p>
+                        <div className="relative z-10 flex h-full w-full flex-col overflow-y-auto overscroll-contain px-6 py-7 md:px-10 sm:py-10">
+                          <div className={`my-auto flex w-full flex-col ${alignClasses}`}>
+                            <p
+                              style={{
+                                fontSize: `${backSize}px`,
+                                wordBreak: 'keep-all',
+                                overflowWrap: 'anywhere',
+                              }}
+                              className="max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA]"
+                            >
+                              {renderCardText(item.back)}
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     </>
                   )}

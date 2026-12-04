@@ -119,14 +119,14 @@ export function HomeView({
 
   return (
     <div className="app-grid min-h-screen text-[#F3F3F3]">
-      <main className="mx-auto max-w-5xl px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-12 md:px-8 md:pt-[calc(env(safe-area-inset-top)+1.5rem)] space-y-6">
+      <main className="mx-auto max-w-5xl px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-12 md:px-8 md:pt-[calc(env(safe-area-inset-top)+1.5rem)] space-y-4 sm:space-y-5">
         {/* 1. Header Row */}
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl text-[#F3F3F3]">
+            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] sm:text-4xl text-[#F3F3F3]">
               My decks
             </h1>
-            <div className="mt-2 flex items-center gap-2 whitespace-nowrap text-xs text-[#8E8E93]">
+            <div className="mt-1.5 flex items-center gap-2 whitespace-nowrap text-xs text-[#8E8E93]">
               <span className="tabular-nums">{totalCards} cards</span>
               <span className="h-1 w-1 shrink-0 rounded-full bg-[#59595F]" />
               <div
@@ -147,43 +147,51 @@ export function HomeView({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Card display mode icon toggle (3D Flip vs Single-Side Reveal) */}
-            <button
-              onClick={onToggleCardMode}
-              aria-label={
-                cardMode === 'reveal'
-                  ? 'Card mode: Single-side reveal (switch to 3D flip)'
-                  : 'Card mode: 3D flip (switch to single-side reveal)'
-              }
-              title={
-                cardMode === 'reveal'
-                  ? 'Single-side reveal (tap to switch to 3D flip)'
-                  : '3D flip (tap to switch to single-side reveal)'
-              }
-              className={`grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] active:scale-95 ${
-                cardMode === 'reveal'
-                  ? 'border-[#A3C9A8]/35 text-[#A3C9A8]'
-                  : 'border-white/[0.12] text-[#A1A1AA] hover:text-white'
-              }`}
-            >
-              {cardMode === 'reveal' ? <Eye size={16} /> : <FlipHorizontal2 size={16} />}
-            </button>
+            {/* Compact grouped utility pill: Card Mode + Sound */}
+            <div className="inline-flex h-9 items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+              <button
+                onClick={onToggleCardMode}
+                aria-label={
+                  cardMode === 'reveal'
+                    ? 'Card mode: Single-side reveal (switch to 3D flip)'
+                    : 'Card mode: 3D flip (switch to single-side reveal)'
+                }
+                title={
+                  cardMode === 'reveal'
+                    ? 'Single-side reveal (tap to switch to 3D flip)'
+                    : '3D flip (tap to switch to single-side reveal)'
+                }
+                className={`grid h-8 w-8 place-items-center rounded-[10px] transition active:scale-95 ${
+                  cardMode === 'reveal'
+                    ? 'bg-[#A3C9A8]/15 text-[#A3C9A8]'
+                    : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                {cardMode === 'reveal' ? <Eye size={15} /> : <FlipHorizontal2 size={15} />}
+              </button>
 
-            {/* Sound button */}
-            <button
-              onClick={onToggleSound}
-              aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
-              className="grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
-            >
-              {soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
+              <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
+
+              <button
+                onClick={onToggleSound}
+                aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
+                title={soundMuted ? 'Sound muted (tap to unmute)' : 'Sound on (tap to mute)'}
+                className={`grid h-8 w-8 place-items-center rounded-[10px] transition active:scale-95 ${
+                  soundMuted
+                    ? 'text-[#6E6E75] hover:bg-white/[0.08] hover:text-white'
+                    : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                {soundMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              </button>
+            </div>
 
             {/* Glossy off-white pill + New button */}
             <button
               onClick={onOpenImport}
-              className="flex h-10 min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F3F3F3]/95 px-4 text-xs font-semibold text-[#121214] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(0,0,0,0.3)] transition hover:bg-[#F3F3F3] active:scale-[0.98]"
+              className="flex h-9 items-center gap-1 rounded-xl bg-[#F3F3F3]/95 px-3.5 text-xs font-semibold text-[#121214] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(0,0,0,0.3)] transition hover:bg-[#F3F3F3] active:scale-[0.98]"
             >
-              <Plus size={15} strokeWidth={2.5} />
+              <Plus size={14} strokeWidth={2.5} />
               <span>New</span>
             </button>
           </div>
