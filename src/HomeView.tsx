@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Check, Eye, Flame, FlipHorizontal2, Folder, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
 import { accentOptions } from './data';
 import { GlassFolder } from './GlassFolder';
@@ -71,7 +71,27 @@ export function HomeView({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>(loadSortOption);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [openMenuDeckId, setOpenMenuDeckId] = useState<string | null>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenuDeckId) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-folder-menu]')) return;
+      setOpenMenuDeckId(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [openMenuDeckId]);
+
+  const handleToggleFolderMenu = useCallback((deckId: string) => {
+    setOpenMenuDeckId((current) => (current === deckId ? null : deckId));
+  }, []);
+
+  const handleCloseFolderMenu = useCallback(() => {
+    setOpenMenuDeckId(null);
+  }, []);
 
   useEffect(() => {
     if (!sortMenuOpen) return;
@@ -161,11 +181,7 @@ export function HomeView({
                     ? 'Single-side reveal (tap to switch to 3D flip)'
                     : '3D flip (tap to switch to single-side reveal)'
                 }
-                className={`grid h-8 w-8 place-items-center rounded-[10px] transition active:scale-95 ${
-                  cardMode === 'reveal'
-                    ? 'bg-[#A3C9A8]/15 text-[#A3C9A8]'
-                    : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
-                }`}
+                className="grid h-8 w-8 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
               >
                 {cardMode === 'reveal' ? <Eye size={15} /> : <FlipHorizontal2 size={15} />}
               </button>
@@ -290,6 +306,9 @@ export function HomeView({
                 deck={deck}
                 index={index}
                 session={sessions[deck.id]}
+                menuOpen={openMenuDeckId === deck.id}
+                onToggleMenu={handleToggleFolderMenu}
+                onCloseMenu={handleCloseFolderMenu}
                 onStudy={onStudyDeck}
                 onExport={onExportDeck}
                 onDelete={onDeleteDeck}

@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { Download, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import type { Deck, SavedSession } from './types';
 
@@ -78,14 +78,27 @@ interface GlassFolderProps {
   deck: Deck;
   index: number;
   session?: SavedSession;
+  menuOpen: boolean;
+  onToggleMenu: (deckId: string) => void;
+  onCloseMenu: () => void;
   onStudy: (deck: Deck) => void;
   onExport: (deck: Deck) => void;
   onDelete: (deck: Deck) => void;
   onEdit: (deck: Deck) => void;
 }
 
-export const GlassFolder = memo(function GlassFolder({ deck, index, session, onStudy, onExport, onDelete, onEdit }: GlassFolderProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+export const GlassFolder = memo(function GlassFolder({
+  deck,
+  index,
+  session,
+  menuOpen,
+  onToggleMenu,
+  onCloseMenu,
+  onStudy,
+  onExport,
+  onDelete,
+  onEdit,
+}: GlassFolderProps) {
   const theme = folderThemes[deck.accent] ?? folderThemes.ice;
 
   const sessionTotal = session?.cardOrder.length ?? 0;
@@ -158,10 +171,11 @@ export const GlassFolder = memo(function GlassFolder({ deck, index, session, onS
               {/* Minimalist circular three-dot menu button */}
               <button
                 type="button"
+                data-folder-menu
                 aria-label={`Options for ${deck.title}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setMenuOpen((open) => !open);
+                  onToggleMenu(deck.id);
                 }}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/25 text-[#F3F3F3]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-black/40 hover:text-white"
               >
@@ -189,50 +203,44 @@ export const GlassFolder = memo(function GlassFolder({ deck, index, session, onS
 
       {/* Floating Options Dropdown Menu */}
       {menuOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-30"
+        <div
+          data-folder-menu
+          className="absolute right-2 top-14 z-40 w-38 overflow-hidden rounded-xl border border-white/10 bg-[#222327]/95 p-1 shadow-2xl backdrop-blur-xl"
+        >
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setMenuOpen(false);
+              onEdit(deck);
+              onCloseMenu();
             }}
-          />
-          <div className="absolute right-2 top-14 z-40 w-38 overflow-hidden rounded-xl border border-white/10 bg-[#222327]/95 p-1 shadow-2xl backdrop-blur-xl">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(deck);
-                setMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#D5D5D8] hover:bg-white/[.08]"
-            >
-              <Pencil size={13} /> Edit deck
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onExport(deck);
-                setMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#D5D5D8] hover:bg-white/[.08]"
-            >
-              <Download size={13} /> Export JSON
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(deck);
-                setMenuOpen(false);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#E8A69E] hover:bg-white/[.08]"
-            >
-              <Trash2 size={13} /> Delete deck
-            </button>
-          </div>
-        </>
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#D5D5D8] hover:bg-white/[.08]"
+          >
+            <Pencil size={13} /> Edit deck
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onExport(deck);
+              onCloseMenu();
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#D5D5D8] hover:bg-white/[.08]"
+          >
+            <Download size={13} /> Export JSON
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(deck);
+              onCloseMenu();
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#E8A69E] hover:bg-white/[.08]"
+          >
+            <Trash2 size={13} /> Delete deck
+          </button>
+        </div>
       )}
     </div>
   );
