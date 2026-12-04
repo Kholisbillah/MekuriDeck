@@ -18,7 +18,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
-import type { Deck, StudyCard } from './types';
+import type { CardMode, Deck, StudyCard } from './types';
 
 export type Answer = 'got' | 'missed';
 type TextAlign = 'left' | 'center' | 'right';
@@ -47,9 +47,55 @@ function loadFontSize(key: string, fallback: number): number {
   return fallback;
 }
 
-function getScaledFontSize(text: string, baseSize: number): number {
-  if (text.length <= 18) return baseSize;
-  return Math.max(18, Math.round(baseSize * Math.min(1, 24 / text.length)));
+const CJK_RE = /[\u3000-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+
+function getVisualWeight(text: string): number {
+  let weight = 0;
+  for (const ch of text) {
+    weight += CJK_RE.test(ch) ? 1.75 : 1;
+  }
+  return weight;
+}
+
+function getScaledFontSize(
+  text: string,
+  baseSize: number,
+  role: 'front' | 'back',
+  isRevealMode = false,
+): number {
+  const lines = text.split('\n');
+  const totalWeight = getVisualWeight(text);
+  const extraLines = Math.max(0, lines.length - (role === 'front' ? 2 : 3));
+  const effectiveWeight = totalWeight + extraLines * (role === 'front' ? 14 : 18);
+
+  // Comfort thresholds before scaling starts (smaller slightly in single-side reveal since front & back share height)
+  const threshold = role === 'front' ? (isRevealMode ? 14 : 16) : isRevealMode ? 34 : 42;
+  const minSize = role === 'front' ? (isRevealMode ? 17 : 18) : isRevealMode ? 15 : 16;
+
+  if (effectiveWeight <= threshold) return baseSize;
+
+  // Square-root curve matches 2D card area (fontSize²), keeping long text readable and never tiny
+  const scale = Math.sqrt(threshold / effectiveWeight);
+  return Math.max(minSize, Math.min(baseSize, Math.round(baseSize * scale)));
+}
+
+function renderCardText(text: string) {
+  const parts = text.split(/(（[^）]+）|\([^)]+\))/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    const isParen =
+      (part.startsWith('（') && part.endsWith('）')) ||
+      (part.startsWith('(') && part.endsWith(')'));
+    if (isParen) {
+      return (
+        <span key={idx} className="inline-block max-w-full align-baseline">
+          {part}
+        </span>
+      );
+    }
+    return part;
+  });
 }
 
 interface StudyViewProps {
@@ -59,6 +105,7 @@ interface StudyViewProps {
   index: number;
   total: number;
   flipped: boolean;
+  cardMode: CardMode;
   answers: Record<number, Answer>;
   menuOpen: boolean;
   soundMuted: boolean;
@@ -86,6 +133,7 @@ export function StudyView({
   index,
   total,
   flipped,
+  cardMode,
   answers,
   menuOpen,
   soundMuted,
@@ -122,6 +170,8 @@ export function StudyView({
   const rafRef = useRef<number | null>(null);
   const flippedRef = useRef(flipped);
   flippedRef.current = flipped;
+  const cardModeRef = useRef(cardMode);
+  cardModeRef.current = cardMode;
 
   const handleTextAlignChange = (align: TextAlign) => {
     setTextAlign(align);
@@ -175,8 +225,9 @@ export function StudyView({
     const swipeProgress = Math.min(Math.abs(offset) / 120, 1);
 
     if (activeCardRef.current) {
+      const shouldRotate = cardModeRef.current === 'flip' && flippedRef.current;
       activeCardRef.current.style.transform = `translate3d(${offset}px, 0, 0) rotate(${offset / 18}deg)${
-        flippedRef.current ? ' rotateY(180deg)' : ''
+        shouldRotate ? ' rotateY(180deg)' : ''
       }`;
     }
     if (card2Ref.current) {
@@ -304,7 +355,7 @@ export function StudyView({
 
   const activeTransform = exitDirection
     ? `translate3d(${exitDirection === 'got' ? '120%' : '-120%'}, 0, 0) rotate(${exitDirection === 'got' ? 14 : -14}deg)`
-    : `translate3d(0px, 0, 0) rotate(0deg)${flipped ? ' rotateY(180deg)' : ''}`;
+    : `translate3d(0px, 0, 0) rotate(0deg)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`;
 
   return (
     <div className="app-grid h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none flex flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] text-[#F3F3F3] sm:px-8">
@@ -376,8 +427,9 @@ export function StudyView({
           <div className="card-scene relative w-full max-w-[540px] min-h-[380px] sm:min-h-[450px]">
             {[...windowCards].reverse().map((item, revIdx) => {
               const stackOffset = windowCards.length - 1 - revIdx;
-              const frontSize = getScaledFontSize(item.front, frontFontSize);
-              const backSize = getScaledFontSize(item.back, backFontSize);
+              const isRevealMode = cardMode === 'reveal';
+              const frontSize = getScaledFontSize(item.front, frontFontSize, 'front', isRevealMode);
+              const backSize = getScaledFontSize(item.back, backFontSize, 'back', isRevealMode);
 
               if (stackOffset === 2) {
                 return (
@@ -416,9 +468,9 @@ export function StudyView({
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerCancel}
-                  aria-label="Flip or swipe card"
+                  aria-label={isRevealMode ? 'Reveal answer or swipe card' : 'Flip or swipe card'}
                   className={`card-flipper relative min-h-[380px] w-full select-none text-left sm:min-h-[450px] ${
-                    flipped ? 'is-flipped' : ''
+                    !isRevealMode && flipped ? 'is-flipped' : ''
                   } ${enterFromLeft ? 'animate-card-enter-left' : ''}`}
                   style={{
                     transform: activeTransform,
@@ -426,43 +478,113 @@ export function StudyView({
                     touchAction: 'pan-y',
                   }}
                 >
-                  {/* Front Face — solid opaque, no opacity fade; backface-visibility hides it when flipped */}
-                  <div
-                    ref={frontFaceRef}
-                    className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
-                  >
+                  {isRevealMode ? (
+                    /* Single-Side Reveal Mode: front stays steady, answer smoothly unblurs & fades in/out below */
                     <div
-                      ref={frontGlowRef}
-                      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
-                      style={{ opacity: 0 }}
-                    />
-                    <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
-                    <p
-                      style={{ fontSize: `${frontSize}px` }}
-                      className="animate-card-text-fade-in relative z-10 max-w-full break-words font-medium leading-[1.2] tracking-[-.03em] text-[#F3F3F3]"
+                      ref={frontFaceRef}
+                      className={`absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.11] bg-[#1C1D20] px-7 py-8 shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
                     >
-                      {item.front}
-                    </p>
-                  </div>
+                      <div
+                        ref={frontGlowRef}
+                        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
+                        style={{ opacity: 0 }}
+                      />
 
-                  {/* Back Face — solid opaque, no opacity fade; backface-visibility hides it when un-flipped */}
-                  <div
-                    ref={backFaceRef}
-                    className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_32px_rgba(0,0,0,0.4)] md:px-10 sm:py-12 ${alignClasses}`}
-                  >
-                    <div
-                      ref={backGlowRef}
-                      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
-                      style={{ opacity: 0 }}
-                    />
-                    <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
-                    <p
-                      style={{ fontSize: `${backSize}px` }}
-                      className="relative z-10 max-w-[90%] whitespace-pre-wrap break-words leading-[1.45] tracking-[-.02em] text-[#EAEAEA]"
-                    >
-                      {item.back}
-                    </p>
-                  </div>
+                      <p
+                        style={{
+                          fontSize: `${frontSize}px`,
+                          wordBreak: 'keep-all',
+                          overflowWrap: 'anywhere',
+                        }}
+                        className="animate-card-text-fade-in relative z-10 max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
+                      >
+                        {renderCardText(item.front)}
+                      </p>
+
+                      {/* Subtle hairline divider */}
+                      <div
+                        className={`relative z-10 my-5 h-px w-12 rounded-full bg-white/[0.12] transition-opacity duration-[260ms] ease-out ${
+                          flipped ? 'opacity-100' : 'opacity-40'
+                        }`}
+                      />
+
+                      {/* Smooth Reveal / Hide Answer Area */}
+                      <div className="relative z-10 w-full">
+                        <p
+                          style={{
+                            fontSize: `${backSize}px`,
+                            wordBreak: 'keep-all',
+                            overflowWrap: 'anywhere',
+                          }}
+                          aria-hidden={!flipped}
+                          className={`max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,filter,transform] ${
+                            flipped
+                              ? 'opacity-100 blur-0 translate-y-0 scale-100'
+                              : 'opacity-0 blur-[10px] translate-y-1.5 scale-[0.98] pointer-events-none'
+                          }`}
+                        >
+                          {renderCardText(item.back)}
+                        </p>
+
+                        <span
+                          aria-hidden={flipped}
+                          className={`pointer-events-none absolute inset-x-0 top-0 text-xs text-[#686870] transition-[opacity,transform] duration-[220ms] ease-out ${
+                            flipped ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+                          }`}
+                        >
+                          Tap to reveal
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Front Face — solid opaque, no opacity fade; backface-visibility hides it when flipped */}
+                      <div
+                        ref={frontFaceRef}
+                        className={`card-face card-front absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.1] bg-[#1C1D20] px-7 py-8 shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] md:px-10 sm:py-12 ${alignClasses}`}
+                      >
+                        <div
+                          ref={frontGlowRef}
+                          className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
+                          style={{ opacity: 0 }}
+                        />
+                        <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
+                        <p
+                          style={{
+                            fontSize: `${frontSize}px`,
+                            wordBreak: 'keep-all',
+                            overflowWrap: 'anywhere',
+                          }}
+                          className="animate-card-text-fade-in relative z-10 max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
+                        >
+                          {renderCardText(item.front)}
+                        </p>
+                      </div>
+
+                      {/* Back Face — solid opaque, no opacity fade; backface-visibility hides it when un-flipped */}
+                      <div
+                        ref={backFaceRef}
+                        className={`card-face card-back absolute inset-0 flex flex-col justify-center rounded-[28px] border border-white/[0.14] bg-[#222428] px-7 py-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_32px_rgba(0,0,0,0.4)] md:px-10 sm:py-12 ${alignClasses}`}
+                      >
+                        <div
+                          ref={backGlowRef}
+                          className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
+                          style={{ opacity: 0 }}
+                        />
+                        <div className="card-specular pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0" />
+                        <p
+                          style={{
+                            fontSize: `${backSize}px`,
+                            wordBreak: 'keep-all',
+                            overflowWrap: 'anywhere',
+                          }}
+                          className="relative z-10 max-w-[90%] whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA]"
+                        >
+                          {renderCardText(item.back)}
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </button>
               );
             })}

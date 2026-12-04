@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Check, Flame, Folder, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowUpDown, Check, Eye, Flame, FlipHorizontal2, Folder, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
 import { accentOptions } from './data';
 import { GlassFolder } from './GlassFolder';
-import type { Deck, SavedSession } from './types';
+import type { CardMode, Deck, SavedSession } from './types';
 import type { StreakState } from './streak';
 
 type SortOption = 'alpha' | 'recent' | 'color';
@@ -38,8 +38,10 @@ interface HomeViewProps {
   totalCards: number;
   streak: StreakState;
   soundMuted: boolean;
+  cardMode: CardMode;
   onSelectCategory: (category: string) => void;
   onToggleSound: () => void;
+  onToggleCardMode: () => void;
   onOpenImport: () => void;
   onStudyDeck: (deck: Deck) => void;
   onExportDeck: (deck: Deck) => void;
@@ -56,8 +58,10 @@ export function HomeView({
   totalCards,
   streak,
   soundMuted,
+  cardMode,
   onSelectCategory,
   onToggleSound,
+  onToggleCardMode,
   onOpenImport,
   onStudyDeck,
   onExportDeck,
@@ -143,6 +147,28 @@ export function HomeView({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {/* Card display mode icon toggle (3D Flip vs Single-Side Reveal) */}
+            <button
+              onClick={onToggleCardMode}
+              aria-label={
+                cardMode === 'reveal'
+                  ? 'Card mode: Single-side reveal (switch to 3D flip)'
+                  : 'Card mode: 3D flip (switch to single-side reveal)'
+              }
+              title={
+                cardMode === 'reveal'
+                  ? 'Single-side reveal (tap to switch to 3D flip)'
+                  : '3D flip (tap to switch to single-side reveal)'
+              }
+              className={`grid h-10 w-10 min-h-[44px] min-w-[44px] place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] active:scale-95 ${
+                cardMode === 'reveal'
+                  ? 'border-[#A3C9A8]/35 text-[#A3C9A8]'
+                  : 'border-white/[0.12] text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              {cardMode === 'reveal' ? <Eye size={16} /> : <FlipHorizontal2 size={16} />}
+            </button>
+
             {/* Sound button */}
             <button
               onClick={onToggleSound}

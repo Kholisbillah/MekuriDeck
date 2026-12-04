@@ -6,7 +6,7 @@ import { StudyView, type Answer } from './StudyView';
 import { SummaryView, type Summary } from './SummaryView';
 import sound from './sound';
 import { completeStudySession, getStreakState, recordStudyReview, type StreakState } from './streak';
-import type { Accent, Deck, Flashcard, SavedSession, StudyCard } from './types';
+import type { Accent, CardMode, Deck, Flashcard, SavedSession, StudyCard } from './types';
 
 const DeckModal = lazy(() => import('./DeckModal').then((m) => ({ default: m.DeckModal })));
 
@@ -18,6 +18,17 @@ const DELETED_BUNDLED_KEY = 'kado-deleted-bundled-decks';
 const SESSIONS_STORAGE_KEY = 'kado-deck-sessions';
 const ACTIVE_DECK_KEY = 'kado-active-deck-id';
 const LAST_OPENED_KEY = 'kado-deck-last-opened';
+const CARD_MODE_KEY = 'kado-card-mode';
+
+function loadCardMode(): CardMode {
+  try {
+    const saved = localStorage.getItem(CARD_MODE_KEY);
+    if (saved === 'flip' || saved === 'reveal') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'flip';
+}
 
 function loadLastOpened(): Record<string, number> {
   try {
@@ -197,6 +208,7 @@ function App() {
   const [studyMenuOpen, setStudyMenuOpen] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [soundMuted, setSoundMuted] = useState(sound.isMuted);
+  const [cardMode, setCardMode] = useState<CardMode>(loadCardMode);
   const [streak, setStreak] = useState<StreakState>(() => getStreakState());
   const sessionStartRef = useRef<number>(Date.now());
 
@@ -450,6 +462,18 @@ function App() {
     setModal('edit');
   }, []);
 
+  const toggleCardMode = useCallback(() => {
+    setCardMode((current) => {
+      const next: CardMode = current === 'flip' ? 'reveal' : 'flip';
+      try {
+        localStorage.setItem(CARD_MODE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   if (view === 'study' && selectedDeck && currentCard) {
     return (
       <>
@@ -460,6 +484,7 @@ function App() {
           index={studyIndex}
           total={studyCards.length}
           flipped={isFlipped}
+          cardMode={cardMode}
           answers={answers}
           menuOpen={studyMenuOpen}
           soundMuted={soundMuted}
@@ -526,8 +551,10 @@ function App() {
         totalCards={totalCards}
         streak={streak}
         soundMuted={soundMuted}
+        cardMode={cardMode}
         onSelectCategory={setCategory}
         onToggleSound={toggleSound}
+        onToggleCardMode={toggleCardMode}
         onOpenImport={() => setModal('new')}
         onStudyDeck={openDeck}
         onExportDeck={exportDeck}

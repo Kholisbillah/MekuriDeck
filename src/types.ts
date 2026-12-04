@@ -1,4 +1,5 @@
 export type Accent = 'sage' | 'ice' | 'peach' | 'lavender' | 'sand' | 'amber' | 'slate' | 'rose';
+export type CardMode = 'flip' | 'reveal';
 
 export type Flashcard = {
   front: string;
