@@ -72,7 +72,27 @@ export function HomeView({
   const [sortBy, setSortBy] = useState<SortOption>(loadSortOption);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [openMenuDeckId, setOpenMenuDeckId] = useState<string | null>(null);
+  const [modeToast, setModeToast] = useState<{ mode: CardMode; visible: boolean } | null>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const toastHideTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    if (toastHideTimerRef.current !== null) window.clearTimeout(toastHideTimerRef.current);
+  }, []);
+
+  const handleToggleModeWithToast = () => {
+    const nextMode: CardMode = cardMode === 'flip' ? 'reveal' : 'flip';
+    onToggleCardMode();
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    if (toastHideTimerRef.current !== null) window.clearTimeout(toastHideTimerRef.current);
+    setModeToast({ mode: nextMode, visible: true });
+    toastTimerRef.current = window.setTimeout(() => {
+      setModeToast((current) => (current ? { ...current, visible: false } : null));
+      toastHideTimerRef.current = window.setTimeout(() => setModeToast(null), 240);
+    }, 2200);
+  };
 
   useEffect(() => {
     if (!openMenuDeckId) return;
@@ -170,7 +190,7 @@ export function HomeView({
             {/* Compact grouped utility pill: Card Mode + Sound */}
             <div className="inline-flex h-9 items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
               <button
-                onClick={onToggleCardMode}
+                onClick={handleToggleModeWithToast}
                 aria-label={
                   cardMode === 'reveal'
                     ? 'Card mode: Single-side reveal (switch to 3D flip)'
@@ -341,6 +361,29 @@ export function HomeView({
           </div>
         )}
       </main>
+
+      {/* Brief floating mode indicator */}
+      {modeToast && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-50 flex justify-center px-4">
+          <div
+            className={`flex items-center gap-2.5 rounded-2xl border border-white/[0.12] bg-[#1C1D20]/95 px-4 py-2.5 shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-[220ms] ease-out ${
+              modeToast.visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-95'
+            }`}
+          >
+            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.08] text-[#F3F3F3]">
+              {modeToast.mode === 'reveal' ? <Eye size={14} /> : <FlipHorizontal2 size={14} />}
+            </div>
+            <div className="text-left">
+              <p className="text-xs font-medium text-[#F3F3F3]">
+                {modeToast.mode === 'reveal' ? 'Single-side reveal' : '3D flip mode'}
+              </p>
+              <p className="text-[11px] text-[#8E8E93]">
+                {modeToast.mode === 'reveal' ? 'Tap card to unblur answer' : 'Tap card to flip over'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
