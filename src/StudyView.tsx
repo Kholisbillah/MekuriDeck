@@ -353,7 +353,6 @@ export function StudyView({
 
     const delayMs = Math.round(autoPlaySpeed * 1000);
     let stepTimer: number | null = null;
-    let fadeTimer: number | null = null;
     let nextTimer: number | null = null;
 
     if (!flipped) {
@@ -362,30 +361,18 @@ export function StudyView({
         onFlipRef.current();
       }, delayMs);
     } else {
-      // Stage 2: Show answer, then smoothly transition to next card (looping at end)
+      // Stage 2: Show answer, then smoothly fade/slide out and advance to next card (looping at end)
       stepTimer = window.setTimeout(() => {
-        if (cardMode === 'reveal') {
-          onFlipRef.current();
-          fadeTimer = window.setTimeout(() => {
-            setAutoAdvancing(true);
-            nextTimer = window.setTimeout(() => {
-              onAutoNextRef.current();
-              setAutoAdvancing(false);
-            }, 150);
-          }, 180);
-        } else {
-          setAutoAdvancing(true);
-          nextTimer = window.setTimeout(() => {
-            onAutoNextRef.current();
-            setAutoAdvancing(false);
-          }, 220);
-        }
+        setAutoAdvancing(true);
+        nextTimer = window.setTimeout(() => {
+          onAutoNextRef.current();
+          setAutoAdvancing(false);
+        }, 220);
       }, delayMs);
     }
 
     return () => {
       if (stepTimer !== null) window.clearTimeout(stepTimer);
-      if (fadeTimer !== null) window.clearTimeout(fadeTimer);
       if (nextTimer !== null) window.clearTimeout(nextTimer);
     };
   }, [isAutoPlay, flipped, index, autoPlaySpeed, cardMode, menuOpen, total, exitDirection]);
@@ -590,30 +577,27 @@ export function StudyView({
           </div>
         </header>
 
-        {/* Segmented status progress bar (Green = Got it, Red = Missed, Soft Gray = Skipped, White = Current) */}
+        {/* Continuous ultra-slim status progress bar (Green = Got it, Red = Missed, Soft Gray = Skipped) */}
         <div
-          className={`mt-5 flex h-1.5 w-full items-center ${total > 40 ? 'gap-px' : 'gap-[2px]'}`}
+          className="mt-5 flex h-1 w-full overflow-hidden rounded-full bg-white/[0.08]"
           aria-label={`Progress: ${index + 1} of ${total}`}
         >
           {cards.map((c, i) => {
             const status = answers[c.originalIndex];
-            const isCurrent = i === index;
             const colorClass =
               status === 'got'
                 ? 'bg-[#A3C9A8]'
                 : status === 'missed'
                   ? 'bg-[#d77f78]'
-                  : isCurrent
-                    ? 'bg-[#F3F3F3]'
-                    : i < index
-                      ? 'bg-white/25'
-                      : 'bg-white/[0.08]';
+                  : i < index
+                    ? 'bg-white/25'
+                    : i === index
+                      ? 'bg-[#A3C9A8]/75'
+                      : 'bg-transparent';
             return (
               <div
                 key={c.originalIndex}
-                className={`h-full flex-1 rounded-full transition-colors duration-200 ${colorClass} ${
-                  isCurrent && status ? 'ring-1 ring-[#F3F3F3]/80' : ''
-                }`}
+                className={`h-full flex-1 transition-colors duration-200 ${colorClass}`}
               />
             );
           })}
