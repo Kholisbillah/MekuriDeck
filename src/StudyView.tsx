@@ -340,11 +340,20 @@ export function StudyView({
     onFlip();
   };
 
+  const prevIndexRef = useRef(index);
+  useEffect(() => {
+    if (index < prevIndexRef.current) {
+      setEnterFromLeft(true);
+      const timer = window.setTimeout(() => setEnterFromLeft(false), 360);
+      prevIndexRef.current = index;
+      return () => window.clearTimeout(timer);
+    }
+    prevIndexRef.current = index;
+  }, [index]);
+
   const handlePreviousClick = () => {
     if (index === 0 || exitDirection) return;
-    setEnterFromLeft(true);
     onPrevious();
-    window.setTimeout(() => setEnterFromLeft(false), 360);
   };
 
   // Resting & exit transforms (live drag transforms are applied directly via refs)
@@ -424,7 +433,7 @@ export function StudyView({
 
         {/* 3D Stacked Deck Stage (3-card sliding window) */}
         <div className="flex flex-1 min-h-0 items-center justify-center py-5 sm:py-8">
-          <div className="card-scene relative h-full max-h-[520px] min-h-[360px] w-full max-w-[540px] sm:max-h-[540px]">
+          <div className={`${cardMode === 'reveal' ? '' : 'card-scene '}relative h-full max-h-[520px] min-h-[360px] w-full max-w-[540px] sm:max-h-[540px]`}>
             {[...windowCards].reverse().map((item, revIdx) => {
               const stackOffset = windowCards.length - 1 - revIdx;
               const isRevealMode = cardMode === 'reveal';
@@ -469,7 +478,7 @@ export function StudyView({
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerCancel}
                   aria-label={isRevealMode ? 'Reveal answer or swipe card' : 'Flip or swipe card'}
-                  className={`card-flipper relative h-full w-full select-none text-left ${
+                  className={`${isRevealMode ? 'card-reveal' : 'card-flipper'} relative h-full w-full select-none text-left ${
                     !isRevealMode && flipped ? 'is-flipped' : ''
                   } ${enterFromLeft ? 'animate-card-enter-left' : ''}`}
                   style={{
@@ -519,10 +528,10 @@ export function StudyView({
                                 overflowWrap: 'anywhere',
                               }}
                               aria-hidden={!flipped}
-                              className={`max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,filter,transform] ${
+                              className={`max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 flipped
                                   ? 'opacity-100 blur-0 translate-y-0 scale-100'
-                                  : 'opacity-0 blur-[10px] translate-y-1.5 scale-[0.98] pointer-events-none'
+                                  : 'opacity-0 blur-[6px] translate-y-1.5 scale-[0.98] pointer-events-none'
                               }`}
                             >
                               {renderCardText(item.back)}

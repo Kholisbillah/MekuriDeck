@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mekurideck-v30';
+const CACHE_NAME = 'mekurideck-v32';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -11,7 +11,7 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll([...new Set(APP_SHELL)])),
   );
   self.skipWaiting();
 });
@@ -30,10 +30,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Stale-while-revalidate for same-origin app shell and assets
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
+  const isNavigation =
+    event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
+
+  // Network-first for HTML navigation so Cloudflare Pages updates arrive immediately when online
+  if (isNavigation) {
+    event.respondWith(
+      fetch(event.request)
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
@@ -41,9 +44,22 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html'))),
+    );
+    return;
+  }
 
-      return cached || networkFetch;
+  // Pure Cache-First for immutable hashed /assets/* and icons (zero background radio/battery drain)
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      });
     }),
   );
 });

@@ -127,7 +127,11 @@ function makeId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+let cachedBundledDecks: Deck[] | null = null;
+let cachedBundledMap: Map<string, Deck> | null = null;
+
 function getBundledDecks(): Deck[] {
+  if (cachedBundledDecks) return cachedBundledDecks;
   const result: Deck[] = [];
   for (const [path, mod] of Object.entries(bundledDeckModules)) {
     const raw = mod && typeof mod === 'object' && 'default' in mod ? (mod as { default: unknown }).default : mod;
@@ -136,7 +140,32 @@ function getBundledDecks(): Deck[] {
     const fileName = path.split('/').pop()?.replace(/\.json$/i, '') ?? makeId();
     result.push({ ...parsed, id: `bundled-${fileName}` });
   }
+  cachedBundledDecks = result;
+  cachedBundledMap = new Map(result.map((deck) => [deck.id, deck]));
   return result;
+}
+
+function getBundledMap(): Map<string, Deck> {
+  if (!cachedBundledMap) getBundledDecks();
+  return cachedBundledMap!;
+}
+
+function isDeckIdenticalToBundled(deck: Deck, bundled: Deck): boolean {
+  if (
+    deck.title !== bundled.title ||
+    deck.category !== bundled.category ||
+    deck.accent !== bundled.accent ||
+    deck.sticker !== bundled.sticker ||
+    deck.cards.length !== bundled.cards.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < deck.cards.length; i += 1) {
+    if (deck.cards[i].front !== bundled.cards[i].front || deck.cards[i].back !== bundled.cards[i].back) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function loadDeletedBundledIds(): string[] {
@@ -211,9 +240,27 @@ function App() {
   const [cardMode, setCardMode] = useState<CardMode>(loadCardMode);
   const [streak, setStreak] = useState<StreakState>(() => getStreakState());
   const sessionStartRef = useRef<number>(Date.now());
+  const navTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+    try {
+      const bundledMap = getBundledMap();
+      const deltaDecks = decks.filter((deck) => {
+        const bundled = bundledMap.get(deck.id);
+        return !bundled || !isDeckIdenticalToBundled(deck, bundled);
+      });
+      if (deltaDecks.length === 0) {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(deltaDecks));
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, [decks]);
 
   useEffect(() => {
@@ -315,6 +362,42 @@ function App() {
     }
   }, [view, selectedDeck, studyCards, studyIndex, answers]);
 
+  const goPrevious = useCallback(() => {
+    if (studyIndex <= 0) return;
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (cardMode === 'reveal' && isFlipped) {
+      setIsFlipped(false);
+      navTimerRef.current = window.setTimeout(() => {
+        navTimerRef.current = null;
+        setStudyIndex((index) => Math.max(0, index - 1));
+      }, 180);
+      return;
+    }
+    setIsFlipped(false);
+    setStudyIndex((index) => Math.max(0, index - 1));
+  }, [studyIndex, cardMode, isFlipped]);
+
+  const goNext = useCallback(() => {
+    if (studyIndex >= studyCards.length - 1) return;
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (cardMode === 'reveal' && isFlipped) {
+      setIsFlipped(false);
+      navTimerRef.current = window.setTimeout(() => {
+        navTimerRef.current = null;
+        setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1));
+      }, 180);
+      return;
+    }
+    setIsFlipped(false);
+    setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1));
+  }, [studyIndex, studyCards.length, cardMode, isFlipped]);
+
   useEffect(() => {
     if (view !== 'study') return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -322,12 +405,12 @@ function App() {
         event.preventDefault();
         setIsFlipped((flipped) => !flipped);
       }
-      if (event.key === 'ArrowLeft') setStudyIndex((index) => Math.max(0, index - 1));
-      if (event.key === 'ArrowRight') setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1));
+      if (event.key === 'ArrowLeft') goPrevious();
+      if (event.key === 'ArrowRight') goNext();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [view, studyCards.length]);
+  }, [view, goPrevious, goNext]);
 
   const toggleSound = () => {
     const nextMuted = !soundMuted;
@@ -493,8 +576,8 @@ function App() {
           onToggleSound={toggleSound}
           onMenu={() => setStudyMenuOpen((open) => !open)}
           onAnswer={recordAnswer}
-          onPrevious={() => { setStudyIndex((index) => Math.max(0, index - 1)); setIsFlipped(false); }}
-          onNext={() => { setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1)); setIsFlipped(false); }}
+          onPrevious={goPrevious}
+          onNext={goNext}
           onRestartSession={() => startStudy(selectedDeck, studyCards)}
           onRestartFullDeck={() => startStudy(selectedDeck)}
           isSubsetSession={studyCards.length < selectedDeck.cards.length}
