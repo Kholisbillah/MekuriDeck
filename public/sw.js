@@ -1,17 +1,9 @@
-const CACHE_NAME = 'mekurideck-v34';
-const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/apple-touch-icon.png',
-  '/icon-192.png',
-  '/icon-512.png',
-];
+const CACHE_NAME = 'mekurideck-dev';
+const PRECACHE_ASSETS = ['/', '/index.html'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll([...new Set(APP_SHELL)])),
+    caches.open(CACHE_NAME).then((cache) => cache.addAll([...new Set(PRECACHE_ASSETS)])),
   );
   self.skipWaiting();
 });
@@ -25,6 +17,21 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+    fetch(request)
+      .then((response) => {
+        clearTimeout(timer);
+        resolve(response);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -33,25 +40,30 @@ self.addEventListener('fetch', (event) => {
   const isNavigation =
     event.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
 
-  // Network-first for HTML navigation so Cloudflare Pages updates arrive immediately when online
+  // Fast network-first (2s timeout) for HTML navigation so updates arrive online
+  // while offline or flaky connections fall back instantly to cached /index.html
   if (isNavigation) {
     event.respondWith(
-      fetch(event.request)
+      fetchWithTimeout(event.request, 2000)
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html'))),
+        .catch(() =>
+          caches
+            .match(event.request, { ignoreSearch: true })
+            .then((cached) => cached || caches.match('/index.html') || caches.match('/')),
+        ),
     );
     return;
   }
 
-  // Pure Cache-First for immutable hashed /assets/* and icons (zero background radio/battery drain)
+  // Pure Cache-First for all pre-cached immutable /assets/* and icons (100% offline, 0 background radio drain)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
         if (response.ok) {
