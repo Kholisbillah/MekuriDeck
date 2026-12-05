@@ -13,6 +13,9 @@ dist-ssr
 
 .vscode/*
 !.vscode/extensions.json
+.agent/
+.agents/
+skills-lock.json
 .idea
 .DS_Store
 *.suo
