@@ -492,15 +492,16 @@ export function StudyView({
   };
 
   // Resting & exit transforms (live drag transforms are applied directly via refs)
-  const card2Scale = exitDirection ? 1 : 0.95;
-  const card2Y = exitDirection ? 0 : 12;
-  const card3Scale = exitDirection ? 0.95 : 0.90;
-  const card3Y = exitDirection ? 12 : 24;
+  const isLeaving = Boolean(exitDirection || autoAdvancing);
+  const card2Scale = isLeaving ? 1 : 0.95;
+  const card2Y = isLeaving ? 0 : 12;
+  const card3Scale = isLeaving ? 0.95 : 0.90;
+  const card3Y = isLeaving ? 12 : 24;
 
   const activeTransform = exitDirection
     ? `translate3d(${exitDirection === 'got' ? '120%' : '-120%'}, 0, 0) rotate(${exitDirection === 'got' ? 14 : -14}deg)`
     : autoAdvancing
-      ? `translate3d(-24px, 0, 0) scale(0.98)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`
+      ? `translate3d(-105%, 0, 0) rotate(-6deg)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`
       : `translate3d(0px, 0, 0) rotate(0deg)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`;
 
   return (
