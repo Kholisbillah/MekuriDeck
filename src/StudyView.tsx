@@ -9,7 +9,9 @@ import {
   ChevronLeft,
   ChevronRight,
   MoreVertical,
+  Pause,
   Pencil,
+  Play,
   Plus,
   RotateCcw,
   Shuffle,
@@ -26,6 +28,17 @@ type TextAlign = 'left' | 'center' | 'right';
 const TEXT_ALIGN_KEY = 'kado-text-align';
 const FRONT_FONT_SIZE_KEY = 'kado-front-font-size';
 const BACK_FONT_SIZE_KEY = 'kado-back-font-size';
+const AUTOPLAY_SPEED_KEY = 'kado-autoplay-speed';
+
+function loadAutoPlaySpeed(): number {
+  try {
+    const saved = Number(localStorage.getItem(AUTOPLAY_SPEED_KEY));
+    if (!Number.isNaN(saved) && saved >= 1.5 && saved <= 8) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 3;
+}
 
 function loadTextAlign(): TextAlign {
   try {
@@ -116,6 +129,7 @@ interface StudyViewProps {
   onAnswer: (answer: Answer) => void;
   onPrevious: () => void;
   onNext: () => void;
+  onAutoNext: () => void;
   onRestartSession: () => void;
   onRestartFullDeck: () => void;
   isSubsetSession: boolean;
@@ -144,6 +158,7 @@ export function StudyView({
   onAnswer,
   onPrevious,
   onNext,
+  onAutoNext,
   onRestartSession,
   onRestartFullDeck,
   isSubsetSession,
@@ -158,6 +173,9 @@ export function StudyView({
   const [textAlign, setTextAlign] = useState<TextAlign>(loadTextAlign);
   const [frontFontSize, setFrontFontSize] = useState<number>(() => loadFontSize(FRONT_FONT_SIZE_KEY, 36));
   const [backFontSize, setBackFontSize] = useState<number>(() => loadFontSize(BACK_FONT_SIZE_KEY, 24));
+  const [isAutoPlay, setIsAutoPlay] = useState(false);
+  const [autoPlaySpeed, setAutoPlaySpeed] = useState<number>(loadAutoPlaySpeed);
+  const [autoAdvancing, setAutoAdvancing] = useState(false);
 
   const activeCardRef = useRef<HTMLButtonElement | null>(null);
   const card2Ref = useRef<HTMLDivElement | null>(null);
@@ -195,6 +213,15 @@ export function StudyView({
     setBackFontSize(size);
     try {
       localStorage.setItem(BACK_FONT_SIZE_KEY, String(size));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleAutoPlaySpeedChange = (speed: number) => {
+    setAutoPlaySpeed(speed);
+    try {
+      localStorage.setItem(AUTOPLAY_SPEED_KEY, String(speed));
     } catch {
       // ignore storage errors
     }
@@ -274,8 +301,98 @@ export function StudyView({
     applyDragVisuals(0);
   };
 
+  // Keep screen awake (iOS 16.4+ / Android) while Auto-Play is active, and pause if app goes to background
+  useEffect(() => {
+    if (!isAutoPlay) return;
+    let wakeLock: { release: () => Promise<void> } | null = null;
+    let cancelled = false;
+
+    const requestWakeLock = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+        };
+        if (nav.wakeLock) {
+          const sentinel = await nav.wakeLock.request('screen');
+          if (cancelled) {
+            void sentinel.release();
+          } else {
+            wakeLock = sentinel;
+          }
+        }
+      } catch {
+        // ignore unsupported or rejected wake lock
+      }
+    };
+
+    void requestWakeLock();
+
+    const handleVisibility = () => {
+      if (document.hidden) setIsAutoPlay(false);
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (wakeLock) void wakeLock.release().catch(() => {});
+    };
+  }, [isAutoPlay]);
+
+  // 2-stage Auto-Play loop: Front -> (speed) -> Flip/Reveal -> (speed) -> Smooth advance & loop
+  const onFlipRef = useRef(onFlip);
+  onFlipRef.current = onFlip;
+  const onAutoNextRef = useRef(onAutoNext);
+  onAutoNextRef.current = onAutoNext;
+
+  useEffect(() => {
+    if (!isAutoPlay || menuOpen || total === 0 || exitDirection) {
+      setAutoAdvancing(false);
+      return;
+    }
+
+    const delayMs = Math.round(autoPlaySpeed * 1000);
+    let stepTimer: number | null = null;
+    let fadeTimer: number | null = null;
+    let nextTimer: number | null = null;
+
+    if (!flipped) {
+      // Stage 1: Show front, then reveal/flip answer
+      stepTimer = window.setTimeout(() => {
+        onFlipRef.current();
+      }, delayMs);
+    } else {
+      // Stage 2: Show answer, then smoothly transition to next card (looping at end)
+      stepTimer = window.setTimeout(() => {
+        if (cardMode === 'reveal') {
+          onFlipRef.current();
+          fadeTimer = window.setTimeout(() => {
+            setAutoAdvancing(true);
+            nextTimer = window.setTimeout(() => {
+              onAutoNextRef.current();
+              setAutoAdvancing(false);
+            }, 150);
+          }, 180);
+        } else {
+          setAutoAdvancing(true);
+          nextTimer = window.setTimeout(() => {
+            onAutoNextRef.current();
+            setAutoAdvancing(false);
+          }, 220);
+        }
+      }, delayMs);
+    }
+
+    return () => {
+      if (stepTimer !== null) window.clearTimeout(stepTimer);
+      if (fadeTimer !== null) window.clearTimeout(fadeTimer);
+      if (nextTimer !== null) window.clearTimeout(nextTimer);
+    };
+  }, [isAutoPlay, flipped, index, autoPlaySpeed, cardMode, menuOpen, total, exitDirection]);
+
   const triggerExit = (answer: Answer) => {
     if (exitDirection) return;
+    if (isAutoPlay) setIsAutoPlay(false);
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -318,6 +435,7 @@ export function StudyView({
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (exitDirection) return;
+    if (isAutoPlay) setIsAutoPlay(false);
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerStartX.current = event.clientX;
     pointerMoved.current = false;
@@ -376,7 +494,14 @@ export function StudyView({
 
   const handlePreviousClick = () => {
     if (index === 0 || exitDirection) return;
+    if (isAutoPlay) setIsAutoPlay(false);
     onPrevious();
+  };
+
+  const handleNextClick = () => {
+    if (index === total - 1 || exitDirection) return;
+    if (isAutoPlay) setIsAutoPlay(false);
+    onNext();
   };
 
   // Resting & exit transforms (live drag transforms are applied directly via refs)
@@ -387,7 +512,9 @@ export function StudyView({
 
   const activeTransform = exitDirection
     ? `translate3d(${exitDirection === 'got' ? '120%' : '-120%'}, 0, 0) rotate(${exitDirection === 'got' ? 14 : -14}deg)`
-    : `translate3d(0px, 0, 0) rotate(0deg)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`;
+    : autoAdvancing
+      ? `translate3d(-24px, 0, 0) scale(0.98)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`
+      : `translate3d(0px, 0, 0) rotate(0deg)${cardMode === 'flip' && flipped ? ' rotateY(180deg)' : ''}`;
 
   return (
     <div className="app-grid h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none flex flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] text-[#F3F3F3] sm:px-8">
@@ -409,19 +536,34 @@ export function StudyView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              onClick={() => setIsAutoPlay((playing) => !playing)}
+              aria-label={isAutoPlay ? 'Pause auto-play' : 'Start auto-play'}
+              title={isAutoPlay ? 'Pause auto-play' : `Auto-play (${autoPlaySpeed.toFixed(1)}s)`}
+              className={`grid h-10 w-10 sm:h-11 sm:w-11 min-h-[40px] min-w-[40px] place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] active:scale-95 ${
+                isAutoPlay
+                  ? 'border-[#A3C9A8]/35 text-[#A3C9A8]'
+                  : 'border-white/[0.12] text-[#D5D5D8] hover:text-white'
+              }`}
+            >
+              {isAutoPlay ? <Pause size={16} /> : <Play size={16} className="translate-x-[1px]" />}
+            </button>
             <button
               onClick={onToggleSound}
               aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
-              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+              className="grid h-10 w-10 sm:h-11 sm:w-11 min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
             >
               {soundMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
             </button>
             <div className="relative">
               <button
-                onClick={onMenu}
+                onClick={() => {
+                  if (isAutoPlay) setIsAutoPlay(false);
+                  onMenu();
+                }}
                 aria-label="Study options"
-                className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+                className="grid h-10 w-10 sm:h-11 sm:w-11 min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
               >
                 <MoreVertical size={18} />
               </button>
@@ -430,8 +572,10 @@ export function StudyView({
                   textAlign={textAlign}
                   fontSize={flipped ? backFontSize : frontFontSize}
                   fontSizeLabel={flipped ? 'Back font size' : 'Front font size'}
+                  autoPlaySpeed={autoPlaySpeed}
                   onChangeTextAlign={handleTextAlignChange}
                   onChangeFontSize={flipped ? handleBackFontSizeChange : handleFrontFontSizeChange}
+                  onChangeAutoPlaySpeed={handleAutoPlaySpeedChange}
                   onRestartSession={onRestartSession}
                   onRestartFullDeck={onRestartFullDeck}
                   isSubsetSession={isSubsetSession}
@@ -541,7 +685,7 @@ export function StudyView({
                   } ${enterFromLeft ? 'animate-card-enter-left' : ''}`}
                   style={{
                     transform: activeTransform,
-                    opacity: exitDirection ? 0 : 1,
+                    opacity: exitDirection || autoAdvancing ? 0 : 1,
                     touchAction: 'pan-y',
                   }}
                 >
@@ -703,7 +847,7 @@ export function StudyView({
           </button>
 
           <button
-            onClick={onNext}
+            onClick={handleNextClick}
             disabled={index === total - 1}
             aria-label="Next card"
             className="grid h-12 w-12 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#A1A1AA] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
@@ -720,8 +864,10 @@ function StudyMenu({
   textAlign,
   fontSize,
   fontSizeLabel,
+  autoPlaySpeed,
   onChangeTextAlign,
   onChangeFontSize,
+  onChangeAutoPlaySpeed,
   onRestartSession,
   onRestartFullDeck,
   isSubsetSession,
@@ -734,8 +880,10 @@ function StudyMenu({
   textAlign: TextAlign;
   fontSize: number;
   fontSizeLabel: string;
+  autoPlaySpeed: number;
   onChangeTextAlign: (align: TextAlign) => void;
   onChangeFontSize: (size: number) => void;
+  onChangeAutoPlaySpeed: (speed: number) => void;
   onRestartSession: () => void;
   onRestartFullDeck: () => void;
   isSubsetSession: boolean;
@@ -798,6 +946,22 @@ function StudyMenu({
           value={fontSize}
           onChange={(e) => onChangeFontSize(Number(e.target.value))}
           aria-label="Card font size"
+          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.12] accent-[#F3F3F3]"
+        />
+      </div>
+      <div className="px-2.5 pb-2 pt-1">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="text-[11px] font-medium text-[#8E8E93]">Auto-play speed</span>
+          <span className="text-[11px] tabular-nums text-[#8E8E93]">{autoPlaySpeed.toFixed(1)}s</span>
+        </div>
+        <input
+          type="range"
+          min={1.5}
+          max={8}
+          step={0.5}
+          value={autoPlaySpeed}
+          onChange={(e) => onChangeAutoPlaySpeed(Number(e.target.value))}
+          aria-label="Auto-play speed"
           className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.12] accent-[#F3F3F3]"
         />
       </div>

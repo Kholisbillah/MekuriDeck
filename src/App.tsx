@@ -398,6 +398,12 @@ function App() {
     setStudyIndex((index) => Math.min(studyCards.length - 1, index + 1));
   }, [studyIndex, studyCards.length, cardMode, isFlipped]);
 
+  const goAutoNext = useCallback(() => {
+    if (!studyCards.length) return;
+    setIsFlipped(false);
+    setStudyIndex((index) => (index + 1) % studyCards.length);
+  }, [studyCards.length]);
+
   useEffect(() => {
     if (view !== 'study' || modal !== null) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -586,6 +592,7 @@ function App() {
           onAnswer={recordAnswer}
           onPrevious={goPrevious}
           onNext={goNext}
+          onAutoNext={goAutoNext}
           onRestartSession={() => startStudy(selectedDeck, studyCards)}
           onRestartFullDeck={() => startStudy(selectedDeck)}
           isSubsetSession={studyCards.length < selectedDeck.cards.length}
