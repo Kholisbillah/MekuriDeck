@@ -1,4 +1,3 @@
-/* Hallmark v2.0.0 · clean dark minimalist flashcard UI */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -29,20 +28,32 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
 html {
   min-width: 320px;
   background: #121214;
   overflow-x: clip;
 }
+
 body {
   min-width: 320px;
   margin: 0;
   background: #121214;
   overflow-x: clip;
 }
-button, input, textarea { font: inherit; }
-button { cursor: pointer; }
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
 
 :focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.4);
@@ -65,34 +76,44 @@ button { cursor: pointer; }
   perspective: 1200px;
   -webkit-perspective: 1200px;
 }
+
 .card-flipper {
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   /* overflow:hidden must NOT be on a preserve-3d element — it flattens WebKit 3D contexts */
   transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.28s ease;
 }
-.card-flipper.is-flipped { transform: rotateY(180deg); }
+
+.card-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
 .card-flipper.is-dragging {
   transition: none;
   will-change: transform;
 }
+
 .card-reveal {
   transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.28s ease;
 }
+
 .card-reveal.is-dragging {
   transition: none;
   will-change: transform;
 }
+
 .card-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   /* Z-axis nudge prevents WebKit z-fighting between the two faces */
 }
+
 /* Front face sits at 0deg + 1px above the z-origin */
 .card-front {
   transform: rotateY(0deg) translateZ(1px);
   -webkit-transform: rotateY(0deg) translateZ(1px);
 }
+
 /* Back face sits at 180deg + 1px above its own z-origin */
 .card-back {
   transform: rotateY(180deg) translateZ(1px);
@@ -104,6 +125,7 @@ button { cursor: pointer; }
     opacity: 0;
     transform: translate3d(-48%, 0, 0) rotate(-8deg) scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
@@ -115,22 +137,51 @@ button { cursor: pointer; }
 }
 
 @keyframes specular-sweep {
-  0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
-  35% { opacity: 0.35; }
-  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+
+  35% {
+    opacity: 0.35;
+  }
+
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+    opacity: 0;
+  }
 }
 
 .card-flipper.is-flipped .card-specular {
   animation: specular-sweep 0.55s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-.animate-rise { animation: rise .5s ease both; }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise .5s ease both;
+}
 
 @keyframes card-text-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
+
 .animate-card-text-fade-in {
   animation: card-text-fade-in 200ms ease-out both;
 }
@@ -141,7 +192,10 @@ button { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -149,5 +203,12 @@ button { cursor: pointer; }
   }
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: #36363b; border-radius: 99px; }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #36363b;
+  border-radius: 99px;
+}

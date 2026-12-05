@@ -545,16 +545,16 @@ function App() {
     setModal('edit');
   }, []);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(CARD_MODE_KEY, cardMode);
+    } catch {
+      // ignore storage errors
+    }
+  }, [cardMode]);
+
   const toggleCardMode = useCallback(() => {
-    setCardMode((current) => {
-      const next: CardMode = current === 'flip' ? 'reveal' : 'flip';
-      try {
-        localStorage.setItem(CARD_MODE_KEY, next);
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    setCardMode((current) => (current === 'flip' ? 'reveal' : 'flip'));
   }, []);
 
   if (view === 'study' && selectedDeck && currentCard) {
