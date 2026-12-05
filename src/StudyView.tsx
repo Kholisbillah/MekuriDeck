@@ -293,6 +293,29 @@ export function StudyView({
     }, 210);
   };
 
+  const triggerExitRef = useRef(triggerExit);
+  triggerExitRef.current = triggerExit;
+
+  useEffect(() => {
+    const handleAnswerKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (event.key === 'ArrowUp' || key === 'd') {
+        event.preventDefault();
+        triggerExitRef.current('got');
+      } else if (event.key === 'ArrowDown' || key === 'a') {
+        event.preventDefault();
+        triggerExitRef.current('missed');
+      }
+    };
+    window.addEventListener('keydown', handleAnswerKeyDown);
+    return () => window.removeEventListener('keydown', handleAnswerKeyDown);
+  }, []);
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (exitDirection) return;
     event.currentTarget.setPointerCapture(event.pointerId);

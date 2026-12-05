@@ -399,8 +399,12 @@ function App() {
   }, [studyIndex, studyCards.length, cardMode, isFlipped]);
 
   useEffect(() => {
-    if (view !== 'study') return;
+    if (view !== 'study' || modal !== null) return;
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
       if (event.code === 'Space') {
         event.preventDefault();
         setIsFlipped((flipped) => !flipped);
@@ -410,7 +414,7 @@ function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [view, goPrevious, goNext]);
+  }, [view, modal, goPrevious, goNext]);
 
   const toggleSound = () => {
     const nextMuted = !soundMuted;
