@@ -446,12 +446,33 @@ export function StudyView({
           </div>
         </header>
 
-        {/* Ultra-slim progress bar */}
-        <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
-          <div
-            className="h-full rounded-full bg-[#A3C9A8] transition-all duration-300"
-            style={{ width: `${((index + 1) / total) * 100}%` }}
-          />
+        {/* Segmented status progress bar (Green = Got it, Red = Missed, Soft Gray = Skipped, White = Current) */}
+        <div
+          className={`mt-5 flex h-1.5 w-full items-center ${total > 40 ? 'gap-px' : 'gap-[2px]'}`}
+          aria-label={`Progress: ${index + 1} of ${total}`}
+        >
+          {cards.map((c, i) => {
+            const status = answers[c.originalIndex];
+            const isCurrent = i === index;
+            const colorClass =
+              status === 'got'
+                ? 'bg-[#A3C9A8]'
+                : status === 'missed'
+                  ? 'bg-[#d77f78]'
+                  : isCurrent
+                    ? 'bg-[#F3F3F3]'
+                    : i < index
+                      ? 'bg-white/25'
+                      : 'bg-white/[0.08]';
+            return (
+              <div
+                key={c.originalIndex}
+                className={`h-full flex-1 rounded-full transition-colors duration-200 ${colorClass} ${
+                  isCurrent && status ? 'ring-1 ring-[#F3F3F3]/80' : ''
+                }`}
+              />
+            );
+          })}
         </div>
 
         {/* 3D Stacked Deck Stage (3-card sliding window) */}
@@ -491,6 +512,20 @@ export function StudyView({
                 );
               }
 
+              const currentStatus = answers[item.originalIndex];
+              const statusBadge = currentStatus ? (
+                <span
+                  className={`pointer-events-none absolute right-5 top-5 z-20 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                    currentStatus === 'got'
+                      ? 'border-[#A3C9A8]/30 bg-[#26342b]/90 text-[#A3C9A8]'
+                      : 'border-[#d77f78]/30 bg-[#3a2728]/90 text-[#e6a39d]'
+                  }`}
+                >
+                  {currentStatus === 'got' ? <Check size={11} /> : <XCircle size={11} />}
+                  {currentStatus === 'got' ? 'Got it' : 'Missed'}
+                </span>
+              ) : null;
+
               return (
                 <button
                   key={item.originalIndex}
@@ -516,6 +551,7 @@ export function StudyView({
                       ref={frontFaceRef}
                       className="absolute inset-0 overflow-hidden rounded-[28px] border border-white/[0.11] bg-[#1C1D20] shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
                     >
+                      {statusBadge}
                       <div
                         ref={frontGlowRef}
                         className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
@@ -579,6 +615,7 @@ export function StudyView({
                         ref={frontFaceRef}
                         className="card-face card-front absolute inset-0 rounded-[28px] border border-white/[0.1] bg-[#1C1D20] shadow-[0_14px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
                       >
+                        {statusBadge}
                         <div
                           ref={frontGlowRef}
                           className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"
@@ -606,6 +643,7 @@ export function StudyView({
                         ref={backFaceRef}
                         className="card-face card-back absolute inset-0 rounded-[28px] border border-white/[0.14] bg-[#222428] shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_32px_rgba(0,0,0,0.4)]"
                       >
+                        {statusBadge}
                         <div
                           ref={backGlowRef}
                           className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[28px]"

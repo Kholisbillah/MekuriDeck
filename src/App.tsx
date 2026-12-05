@@ -431,13 +431,17 @@ function App() {
     setIsFlipped(false);
     if (answer === 'got') sound.playGot();
     else sound.playMissed();
-    if (Object.keys(nextAnswers).length === studyCards.length) {
-      const missedCards = studyCards.filter((card) => nextAnswers[card.originalIndex] === 'missed');
+    const isLastCard = studyIndex >= studyCards.length - 1;
+    const allAnswered = Object.keys(nextAnswers).length === studyCards.length;
+    if (isLastCard || allAnswered) {
+      // Any skipped (unanswered) card is treated as missed and included in missedCards for review
+      const missedCards = studyCards.filter((card) => nextAnswers[card.originalIndex] !== 'got');
+      const gotCount = studyCards.length - missedCards.length;
       setStreak(completeStudySession());
       window.setTimeout(() => sound.playComplete(), 120);
       setSummary({
         deck: selectedDeck,
-        got: Object.values(nextAnswers).filter((value) => value === 'got').length,
+        got: gotCount,
         missed: missedCards.length,
         sessionCards: studyCards,
         missedCards,
@@ -448,7 +452,7 @@ function App() {
       setView('summary');
       return;
     }
-    setStudyIndex((index) => (index + 1) % studyCards.length);
+    setStudyIndex((index) => index + 1);
   };
 
   const saveCard = (card: Flashcard) => {
