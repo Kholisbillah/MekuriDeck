@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { Check, X } from 'lucide-react';
 import { accentOptions, aiPrompt } from './data';
 import { HomeView } from './HomeView';
+import { ListView } from './ListView';
 import { StudyView, type Answer } from './StudyView';
 import { SummaryView, type Summary } from './SummaryView';
 import sound from './sound';
@@ -10,20 +11,21 @@ import type { Accent, CardMode, Deck, Flashcard, SavedSession, StudyCard } from 
 
 const DeckModal = lazy(() => import('./DeckModal').then((m) => ({ default: m.DeckModal })));
 
-type View = 'home' | 'study' | 'summary';
+type View = 'home' | 'study' | 'summary' | 'list';
 type Modal = 'new' | 'edit' | 'card' | null;
 
 const STORAGE_KEY = 'kado-flashcards-decks';
 const DELETED_BUNDLED_KEY = 'kado-deleted-bundled-decks';
 const SESSIONS_STORAGE_KEY = 'kado-deck-sessions';
 const ACTIVE_DECK_KEY = 'kado-active-deck-id';
+const COMBINED_DECK_ID = 'combined-session';
 const LAST_OPENED_KEY = 'kado-deck-last-opened';
 const CARD_MODE_KEY = 'kado-card-mode';
 
 function loadCardMode(): CardMode {
   try {
     const saved = localStorage.getItem(CARD_MODE_KEY);
-    if (saved === 'flip' || saved === 'reveal') return saved;
+    if (saved === 'flip' || saved === 'reveal' || saved === 'list') return saved;
   } catch {
     // ignore storage errors
   }
@@ -238,6 +240,10 @@ function App() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [soundMuted, setSoundMuted] = useState(sound.isMuted);
   const [cardMode, setCardMode] = useState<CardMode>(loadCardMode);
+  const [flashcardMode, setFlashcardMode] = useState<'flip' | 'reveal'>(() => {
+    const initial = loadCardMode();
+    return initial === 'reveal' ? 'reveal' : 'flip';
+  });
   const [streak, setStreak] = useState<StreakState>(() => getStreakState());
   const sessionStartRef = useRef<number>(Date.now());
   const navTimerRef = useRef<number | null>(null);
@@ -302,7 +308,9 @@ function App() {
   ) => {
     const now = Date.now();
     sessionStartRef.current = now;
-    setLastOpenedMap((current) => ({ ...current, [deck.id]: now }));
+    if (deck.id !== COMBINED_DECK_ID) {
+      setLastOpenedMap((current) => ({ ...current, [deck.id]: now }));
+    }
     setSelectedDeck(deck);
     setStudyCards(cards);
     setStudyIndex(initialIndex);
@@ -310,11 +318,11 @@ function App() {
     setIsFlipped(false);
     setStudyMenuOpen(false);
     setSummary(null);
-    saveActiveDeckId(deck.id);
+    saveActiveDeckId(deck.id === COMBINED_DECK_ID ? null : deck.id);
     setView('study');
   }, []);
 
-  const openDeck = useCallback((deck: Deck) => {
+  const openFlashcardDeck = useCallback((deck: Deck) => {
     const restored = hydrateSession(deck, sessions[deck.id]);
     if (restored) {
       startStudy(deck, restored.cards, restored.index, restored.answers);
@@ -322,6 +330,48 @@ function App() {
     }
     startStudy(deck);
   }, [sessions, startStudy]);
+
+  const openDeck = useCallback((deck: Deck) => {
+    if (cardMode === 'list') {
+      const now = Date.now();
+      setLastOpenedMap((current) => ({ ...current, [deck.id]: now }));
+      setSelectedDeck(deck);
+      saveActiveDeckId(null);
+      setView('list');
+      return;
+    }
+    openFlashcardDeck(deck);
+  }, [cardMode, openFlashcardDeck]);
+
+  const startCombinedSession = useCallback((chosenDecks: Deck[]) => {
+    if (chosenDecks.length === 0) return;
+    if (chosenDecks.length === 1) {
+      openDeck(chosenDecks[0]);
+      return;
+    }
+    const combinedCards = chosenDecks.flatMap((d) => d.cards);
+    if (!combinedCards.length) return;
+    const uniqueCategories = Array.from(new Set(chosenDecks.map((d) => d.category).filter(Boolean)));
+    const title =
+      chosenDecks.length === 2
+        ? `${chosenDecks[0].title} & ${chosenDecks[1].title}`
+        : `${chosenDecks[0].title} + ${chosenDecks.length - 1} more`;
+    const virtualDeck: Deck = {
+      id: COMBINED_DECK_ID,
+      title,
+      category: uniqueCategories.length === 1 ? uniqueCategories[0] : 'Combined',
+      accent: chosenDecks[0].accent,
+      sticker: chosenDecks[0].sticker,
+      cards: combinedCards,
+    };
+    if (cardMode === 'list') {
+      setSelectedDeck(virtualDeck);
+      saveActiveDeckId(null);
+      setView('list');
+      return;
+    }
+    startStudy(virtualDeck);
+  }, [cardMode, openDeck, startStudy]);
 
   // Auto-resume active study session if PWA was closed/killed mid-session
   const didAutoResumeRef = useRef(false);
@@ -346,7 +396,7 @@ function App() {
 
   // Persist per-deck session progress whenever card order, index, or answers change
   useEffect(() => {
-    if (view !== 'study' || !selectedDeck || !studyCards.length) return;
+    if (view !== 'study' || !selectedDeck || !studyCards.length || selectedDeck.id === COMBINED_DECK_ID) return;
     if (hasMeaningfulProgress(selectedDeck, studyCards, studyIndex, answers)) {
       setSessions((current) => ({
         ...current,
@@ -567,9 +617,23 @@ function App() {
     }
   }, [cardMode]);
 
-  const toggleCardMode = useCallback(() => {
-    setCardMode((current) => (current === 'flip' ? 'reveal' : 'flip'));
+  const handleChangeCardMode = useCallback((nextMode: CardMode) => {
+    setCardMode(nextMode);
+    if (nextMode === 'flip' || nextMode === 'reveal') {
+      setFlashcardMode(nextMode);
+    }
   }, []);
+
+  if (view === 'list' && selectedDeck) {
+    return (
+      <ListView
+        key={selectedDeck.id}
+        deck={selectedDeck}
+        onBack={() => setView('home')}
+        onOpenFlashcard={() => openFlashcardDeck(selectedDeck)}
+      />
+    );
+  }
 
   if (view === 'study' && selectedDeck && currentCard) {
     return (
@@ -581,7 +645,7 @@ function App() {
           index={studyIndex}
           total={studyCards.length}
           flipped={isFlipped}
-          cardMode={cardMode}
+          cardMode={flashcardMode}
           answers={answers}
           menuOpen={studyMenuOpen}
           soundMuted={soundMuted}
@@ -593,14 +657,22 @@ function App() {
           onPrevious={goPrevious}
           onNext={goNext}
           onAutoNext={goAutoNext}
+          onOpenList={() => {
+            setStudyMenuOpen(false);
+            saveActiveDeckId(null);
+            setView('list');
+          }}
           onRestartSession={() => startStudy(selectedDeck, studyCards)}
           onRestartFullDeck={() => startStudy(selectedDeck)}
           isSubsetSession={studyCards.length < selectedDeck.cards.length}
+          isCombined={selectedDeck.id === COMBINED_DECK_ID}
           onShuffle={() => startStudy(selectedDeck, shuffleCards(studyCards))}
           onSwap={() => {
             const swapped = { ...selectedDeck, cards: selectedDeck.cards.map((item) => ({ front: item.back, back: item.front })) };
             setSelectedDeck(swapped);
-            setDecks((current) => current.map((deck) => deck.id === swapped.id ? swapped : deck));
+            if (swapped.id !== COMBINED_DECK_ID) {
+              setDecks((current) => current.map((deck) => deck.id === swapped.id ? swapped : deck));
+            }
             setStudyCards((current) => current.map((item) => ({ ...item, front: item.back, back: item.front })));
           }}
           onAdd={() => { setStudyMenuOpen(false); setEditingCardIndex(null); setModal('card'); }}
@@ -652,9 +724,10 @@ function App() {
         cardMode={cardMode}
         onSelectCategory={setCategory}
         onToggleSound={toggleSound}
-        onToggleCardMode={toggleCardMode}
+        onChangeCardMode={handleChangeCardMode}
         onOpenImport={() => setModal('new')}
         onStudyDeck={openDeck}
+        onStudyCombined={startCombinedSession}
         onExportDeck={exportDeck}
         onDeleteDeck={deleteDeck}
         onEditDeck={handleEditDeck}

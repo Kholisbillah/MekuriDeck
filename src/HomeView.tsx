@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Check, Eye, Flame, FlipHorizontal2, Folder, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowUpDown, Check, CheckSquare, Eye, Flame, FlipHorizontal2, Folder, List, Play, Plus, Search, Volume2, VolumeX, X } from 'lucide-react';
 import { accentOptions } from './data';
 import { GlassFolder } from './GlassFolder';
 import type { CardMode, Deck, SavedSession } from './types';
@@ -8,6 +8,17 @@ import type { StreakState } from './streak';
 type SortOption = 'alpha' | 'recent' | 'color';
 
 const SORT_STORAGE_KEY = 'kado-deck-sort';
+
+const CARD_MODE_OPTIONS: {
+  value: CardMode;
+  label: string;
+  desc: string;
+  icon: typeof FlipHorizontal2;
+}[] = [
+  { value: 'flip', label: '3D Flip', desc: 'Tap card to flip over', icon: FlipHorizontal2 },
+  { value: 'reveal', label: 'Single-side reveal', desc: 'Tap to unblur answer', icon: Eye },
+  { value: 'list', label: 'Study list', desc: '2-column table with blur', icon: List },
+];
 
 const SORT_OPTIONS: { value: SortOption; label: string; shortLabel: string }[] = [
   { value: 'alpha', label: 'Alphabetical', shortLabel: 'A–Z' },
@@ -41,9 +52,10 @@ interface HomeViewProps {
   cardMode: CardMode;
   onSelectCategory: (category: string) => void;
   onToggleSound: () => void;
-  onToggleCardMode: () => void;
+  onChangeCardMode: (mode: CardMode) => void;
   onOpenImport: () => void;
   onStudyDeck: (deck: Deck) => void;
+  onStudyCombined: (selectedDecks: Deck[]) => void;
   onExportDeck: (deck: Deck) => void;
   onDeleteDeck: (deck: Deck) => void;
   onEditDeck: (deck: Deck) => void;
@@ -61,9 +73,10 @@ export function HomeView({
   cardMode,
   onSelectCategory,
   onToggleSound,
-  onToggleCardMode,
+  onChangeCardMode,
   onOpenImport,
   onStudyDeck,
+  onStudyCombined,
   onExportDeck,
   onDeleteDeck,
   onEditDeck,
@@ -71,27 +84,44 @@ export function HomeView({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>(loadSortOption);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [openMenuDeckId, setOpenMenuDeckId] = useState<string | null>(null);
-  const [modeToast, setModeToast] = useState<{ mode: CardMode; visible: boolean } | null>(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedDeckIds, setSelectedDeckIds] = useState<Set<string>>(() => new Set());
   const sortMenuRef = useRef<HTMLDivElement>(null);
-  const toastTimerRef = useRef<number | null>(null);
-  const toastHideTimerRef = useRef<number | null>(null);
+  const modeMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => {
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    if (toastHideTimerRef.current !== null) window.clearTimeout(toastHideTimerRef.current);
+  const toggleSelectMode = () => {
+    setSelectMode((prev) => {
+      if (prev) setSelectedDeckIds(new Set());
+      return !prev;
+    });
+    setOpenMenuDeckId(null);
+  };
+
+  const handleToggleSelectDeck = useCallback((deckId: string) => {
+    setSelectedDeckIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(deckId)) next.delete(deckId);
+      else next.add(deckId);
+      return next;
+    });
   }, []);
 
-  const handleToggleModeWithToast = () => {
-    const nextMode: CardMode = cardMode === 'flip' ? 'reveal' : 'flip';
-    onToggleCardMode();
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    if (toastHideTimerRef.current !== null) window.clearTimeout(toastHideTimerRef.current);
-    setModeToast({ mode: nextMode, visible: true });
-    toastTimerRef.current = window.setTimeout(() => {
-      setModeToast((current) => (current ? { ...current, visible: false } : null));
-      toastHideTimerRef.current = window.setTimeout(() => setModeToast(null), 240);
-    }, 2200);
+  useEffect(() => {
+    if (!modeMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (modeMenuRef.current && !modeMenuRef.current.contains(event.target as Node)) {
+        setModeMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [modeMenuOpen]);
+
+  const handleSelectCardMode = (nextMode: CardMode) => {
+    onChangeCardMode(nextMode);
+    setModeMenuOpen(false);
   };
 
   useEffect(() => {
@@ -157,6 +187,52 @@ export function HomeView({
     });
   }, [decks, selectedCategory, searchQuery, sortBy, lastOpenedMap]);
 
+  const allVisibleSelected =
+    visibleDecks.length > 0 && visibleDecks.every((deck) => selectedDeckIds.has(deck.id));
+
+  const handleToggleSelectAllVisible = () => {
+    setSelectedDeckIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        for (const deck of visibleDecks) next.delete(deck.id);
+      } else {
+        for (const deck of visibleDecks) next.add(deck.id);
+      }
+      return next;
+    });
+  };
+
+  const selectedDecksOrdered = useMemo(() => {
+    if (selectedDeckIds.size === 0) return [];
+    const seen = new Set<string>();
+    const ordered: Deck[] = [];
+    for (const deck of visibleDecks) {
+      if (selectedDeckIds.has(deck.id)) {
+        ordered.push(deck);
+        seen.add(deck.id);
+      }
+    }
+    for (const deck of decks) {
+      if (selectedDeckIds.has(deck.id) && !seen.has(deck.id)) {
+        ordered.push(deck);
+      }
+    }
+    return ordered;
+  }, [selectedDeckIds, visibleDecks, decks]);
+
+  const selectedCardCount = useMemo(
+    () => selectedDecksOrdered.reduce((sum, deck) => sum + deck.cards.length, 0),
+    [selectedDecksOrdered],
+  );
+
+  const handleStartCombined = () => {
+    if (selectedDecksOrdered.length === 0) return;
+    const chosen = selectedDecksOrdered;
+    setSelectMode(false);
+    setSelectedDeckIds(new Set());
+    onStudyCombined(chosen);
+  };
+
   return (
     <div className="app-grid min-h-screen text-[#F3F3F3]">
       <main className="mx-auto max-w-5xl px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-12 md:px-8 md:pt-[calc(env(safe-area-inset-top)+1.5rem)] space-y-4 sm:space-y-5">
@@ -187,24 +263,55 @@ export function HomeView({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Compact grouped utility pill: Card Mode + Sound */}
+            {/* Compact grouped utility pill: Card Mode Dropdown + Sound */}
             <div className="inline-flex h-9 items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
-              <button
-                onClick={handleToggleModeWithToast}
-                aria-label={
-                  cardMode === 'reveal'
-                    ? 'Card mode: Single-side reveal (switch to 3D flip)'
-                    : 'Card mode: 3D flip (switch to single-side reveal)'
-                }
-                title={
-                  cardMode === 'reveal'
-                    ? 'Single-side reveal (tap to switch to 3D flip)'
-                    : '3D flip (tap to switch to single-side reveal)'
-                }
-                className="grid h-8 w-8 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
-              >
-                {cardMode === 'reveal' ? <Eye size={15} /> : <FlipHorizontal2 size={15} />}
-              </button>
+              <div ref={modeMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setModeMenuOpen((open) => !open)}
+                  aria-label="Study display mode"
+                  aria-expanded={modeMenuOpen}
+                  title="Study display mode"
+                  className="grid h-8 w-8 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
+                >
+                  {cardMode === 'reveal' ? (
+                    <Eye size={15} />
+                  ) : cardMode === 'list' ? (
+                    <List size={15} />
+                  ) : (
+                    <FlipHorizontal2 size={15} />
+                  )}
+                </button>
+
+                {modeMenuOpen && (
+                  <div className="absolute right-0 top-11 z-40 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                    {CARD_MODE_OPTIONS.map(({ value, label, desc, icon: ModeIcon }) => {
+                      const active = cardMode === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => handleSelectCardMode(value)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                            active
+                              ? 'bg-white/[0.1] text-[#F3F3F3]'
+                              : 'text-[#B5B5BC] hover:bg-white/[0.06] hover:text-white'
+                          }`}
+                        >
+                          <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-[#D5D5D8]">
+                            <ModeIcon size={14} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium leading-tight">{label}</p>
+                            <p className="mt-0.5 text-[10px] text-[#8E8E93]">{desc}</p>
+                          </div>
+                          {active && <Check size={14} className="shrink-0 text-[#A3C9A8]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
 
@@ -295,6 +402,21 @@ export function HomeView({
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={toggleSelectMode}
+            aria-label={selectMode ? 'Exit multi-deck selection' : 'Select multiple decks to combine'}
+            aria-pressed={selectMode}
+            title={selectMode ? 'Cancel selection' : 'Combine multiple decks'}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition active:scale-95 ${
+              selectMode
+                ? 'border-white/30 bg-white/[0.14] text-[#F3F3F3]'
+                : 'border-white/[0.1] bg-[#18191C] text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
+            }`}
+          >
+            <CheckSquare size={15} />
+          </button>
         </div>
 
         {/* 3. Glassmorphism Category Filter Pills */}
@@ -326,7 +448,10 @@ export function HomeView({
                 deck={deck}
                 index={index}
                 session={sessions[deck.id]}
-                menuOpen={openMenuDeckId === deck.id}
+                menuOpen={!selectMode && openMenuDeckId === deck.id}
+                selectMode={selectMode}
+                selected={selectedDeckIds.has(deck.id)}
+                onToggleSelect={handleToggleSelectDeck}
                 onToggleMenu={handleToggleFolderMenu}
                 onCloseMenu={handleCloseFolderMenu}
                 onStudy={onStudyDeck}
@@ -362,24 +487,44 @@ export function HomeView({
         )}
       </main>
 
-      {/* Brief floating mode indicator */}
-      {modeToast && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-50 flex justify-center px-4">
-          <div
-            className={`flex items-center gap-2.5 rounded-2xl border border-white/[0.12] bg-[#1C1D20]/95 px-4 py-2.5 shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-[220ms] ease-out ${
-              modeToast.visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-95'
-            }`}
-          >
-            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.08] text-[#F3F3F3]">
-              {modeToast.mode === 'reveal' ? <Eye size={14} /> : <FlipHorizontal2 size={14} />}
+      {/* Floating Multi-Select Action Bar */}
+      {selectMode && (
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-40 flex justify-center px-4">
+          <div className="flex w-full max-w-lg items-center justify-between gap-2 rounded-2xl border border-white/[0.14] bg-[#1C1D20]/95 px-3 py-2.5 shadow-2xl backdrop-blur-xl">
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleSelectAllVisible}
+                disabled={visibleDecks.length === 0}
+                className="shrink-0 rounded-xl border border-white/[0.1] bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-[#F3F3F3] transition hover:bg-white/[0.12] active:scale-95 disabled:opacity-40"
+              >
+                {allVisibleSelected ? 'Deselect all' : 'Select all'}
+              </button>
+              <span className="truncate text-xs tabular-nums text-[#8E8E93]">
+                {selectedDecksOrdered.length > 0
+                  ? `${selectedDecksOrdered.length} deck${selectedDecksOrdered.length === 1 ? '' : 's'} · ${selectedCardCount} cards`
+                  : 'Tap folders to select'}
+              </span>
             </div>
-            <div className="text-left">
-              <p className="text-xs font-medium text-[#F3F3F3]">
-                {modeToast.mode === 'reveal' ? 'Single-side reveal' : '3D flip mode'}
-              </p>
-              <p className="text-[11px] text-[#8E8E93]">
-                {modeToast.mode === 'reveal' ? 'Tap card to unblur answer' : 'Tap card to flip over'}
-              </p>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleSelectMode}
+                aria-label="Cancel selection"
+                className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.1] bg-white/[0.05] text-[#A1A1AA] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+              >
+                <X size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={handleStartCombined}
+                disabled={selectedDecksOrdered.length === 0}
+                className="flex h-9 items-center gap-1.5 rounded-xl bg-[#F3F3F3] px-3.5 text-xs font-semibold text-[#121214] shadow-sm transition hover:bg-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Play size={13} fill="currentColor" />
+                <span>Start</span>
+              </button>
             </div>
           </div>
         </div>

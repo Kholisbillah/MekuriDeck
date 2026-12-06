@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Download, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { Check, Download, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import type { Deck, SavedSession } from './types';
 
 // Refined folder theme tokens:
@@ -79,6 +79,9 @@ interface GlassFolderProps {
   index: number;
   session?: SavedSession;
   menuOpen: boolean;
+  selectMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (deckId: string) => void;
   onToggleMenu: (deckId: string) => void;
   onCloseMenu: () => void;
   onStudy: (deck: Deck) => void;
@@ -92,6 +95,9 @@ export const GlassFolder = memo(function GlassFolder({
   index,
   session,
   menuOpen,
+  selectMode = false,
+  selected = false,
+  onToggleSelect,
   onToggleMenu,
   onCloseMenu,
   onStudy,
@@ -114,13 +120,17 @@ export const GlassFolder = memo(function GlassFolder({
     >
       {/* Interactive Folder Shape */}
       <div
-        onClick={() => onStudy(deck)}
+        onClick={() => {
+          if (selectMode) onToggleSelect?.(deck.id);
+          else onStudy(deck);
+        }}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onStudy(deck);
+            if (selectMode) onToggleSelect?.(deck.id);
+            else onStudy(deck);
           }
         }}
         className="relative block w-full aspect-[1.22/1] cursor-pointer outline-none transition-transform duration-200 ease-out group-hover:-translate-y-1 active:scale-[0.98]"
@@ -142,7 +152,9 @@ export const GlassFolder = memo(function GlassFolder({
 
           {/* 3. Frosted-look Front Flap (pure CSS gradients + soft diffused sheen — zero backdrop-filter GPU cost) */}
           <div
-            className={`absolute inset-x-0 bottom-0 top-[26%] flex flex-col justify-between overflow-hidden rounded-2xl ${theme.frontFlap} p-4 sm:p-5 border-t border-white/25 border-x border-white/10 border-b border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_8px_20px_rgba(0,0,0,0.42)]`}
+            className={`absolute inset-x-0 bottom-0 top-[26%] flex flex-col justify-between overflow-hidden rounded-2xl ${theme.frontFlap} p-4 sm:p-5 border-t border-white/25 border-x border-white/10 border-b border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_8px_20px_rgba(0,0,0,0.42)] transition ${
+              selectMode && selected ? 'ring-2 ring-[#F3F3F3]/85 ring-offset-2 ring-offset-[#121214]' : ''
+            }`}
           >
             {/* Soft diffused paper-glow sheen mimicking frosted glass without GPU blur */}
             <div
@@ -168,19 +180,32 @@ export const GlassFolder = memo(function GlassFolder({
                 </p>
               </div>
 
-              {/* Minimalist circular three-dot menu button */}
-              <button
-                type="button"
-                data-folder-menu
-                aria-label={`Options for ${deck.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleMenu(deck.id);
-                }}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/25 text-[#F3F3F3]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-black/40 hover:text-white"
-              >
-                <MoreVertical size={14} />
-              </button>
+              {/* Minimalist circular three-dot menu button OR selection checkbox in select mode */}
+              {selectMode ? (
+                <span
+                  aria-hidden
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition ${
+                    selected
+                      ? 'border-[#F3F3F3] bg-[#F3F3F3] text-[#121214]'
+                      : 'border-white/30 bg-black/25 text-transparent'
+                  }`}
+                >
+                  <Check size={13} strokeWidth={3} />
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  data-folder-menu
+                  aria-label={`Options for ${deck.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleMenu(deck.id);
+                  }}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/15 bg-black/25 text-[#F3F3F3]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-black/40 hover:text-white"
+                >
+                  <MoreVertical size={14} />
+                </button>
+              )}
             </div>
 
             {/* Bottom Row: Micro-caption + minimalist 2px session progress bar */}

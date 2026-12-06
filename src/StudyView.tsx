@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  List,
   MoreVertical,
   Pause,
   Pencil,
@@ -20,7 +21,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
-import type { CardMode, Deck, StudyCard } from './types';
+import type { Deck, StudyCard } from './types';
 
 export type Answer = 'got' | 'missed';
 type TextAlign = 'left' | 'center' | 'right';
@@ -118,7 +119,7 @@ interface StudyViewProps {
   index: number;
   total: number;
   flipped: boolean;
-  cardMode: CardMode;
+  cardMode: 'flip' | 'reveal';
   answers: Record<number, Answer>;
   menuOpen: boolean;
   soundMuted: boolean;
@@ -130,9 +131,11 @@ interface StudyViewProps {
   onPrevious: () => void;
   onNext: () => void;
   onAutoNext: () => void;
+  onOpenList: () => void;
   onRestartSession: () => void;
   onRestartFullDeck: () => void;
   isSubsetSession: boolean;
+  isCombined?: boolean;
   onShuffle: () => void;
   onSwap: () => void;
   onAdd: () => void;
@@ -159,9 +162,11 @@ export function StudyView({
   onPrevious,
   onNext,
   onAutoNext,
+  onOpenList,
   onRestartSession,
   onRestartFullDeck,
   isSubsetSession,
+  isCombined = false,
   onShuffle,
   onSwap,
   onAdd,
@@ -564,9 +569,11 @@ export function StudyView({
                   onChangeTextAlign={handleTextAlignChange}
                   onChangeFontSize={flipped ? handleBackFontSizeChange : handleFrontFontSizeChange}
                   onChangeAutoPlaySpeed={handleAutoPlaySpeedChange}
+                  onOpenList={onOpenList}
                   onRestartSession={onRestartSession}
                   onRestartFullDeck={onRestartFullDeck}
                   isSubsetSession={isSubsetSession}
+                  isCombined={isCombined}
                   onShuffle={onShuffle}
                   onSwap={onSwap}
                   onAdd={onAdd}
@@ -853,9 +860,11 @@ function StudyMenu({
   onChangeTextAlign,
   onChangeFontSize,
   onChangeAutoPlaySpeed,
+  onOpenList,
   onRestartSession,
   onRestartFullDeck,
   isSubsetSession,
+  isCombined,
   onShuffle,
   onSwap,
   onAdd,
@@ -869,9 +878,11 @@ function StudyMenu({
   onChangeTextAlign: (align: TextAlign) => void;
   onChangeFontSize: (size: number) => void;
   onChangeAutoPlaySpeed: (speed: number) => void;
+  onOpenList: () => void;
   onRestartSession: () => void;
   onRestartFullDeck: () => void;
   isSubsetSession: boolean;
+  isCombined: boolean;
   onShuffle: () => void;
   onSwap: () => void;
   onAdd: () => void;
@@ -887,8 +898,13 @@ function StudyMenu({
       : [{ label: 'Restart set', icon: RotateCcw, action: onRestartFullDeck }]),
     { label: 'Shuffle set', icon: Shuffle, action: onShuffle },
     { label: 'Swap front / back', icon: ArrowLeftRight, action: onSwap },
-    { label: 'Add card', icon: Plus, action: onAdd },
-    { label: 'Edit current card', icon: Pencil, action: onEdit },
+    { label: 'Open as list', icon: List, action: onOpenList },
+    ...(!isCombined
+      ? [
+          { label: 'Add card', icon: Plus, action: onAdd },
+          { label: 'Edit current card', icon: Pencil, action: onEdit },
+        ]
+      : []),
   ];
   const alignOptions: { value: TextAlign; icon: typeof AlignLeft; label: string }[] = [
     { value: 'left', icon: AlignLeft, label: 'Align left' },
@@ -961,14 +977,18 @@ function StudyMenu({
           {label}
         </button>
       ))}
-      <div className="my-1 border-t border-white/[.07]" />
-      <button
-        onClick={onDelete}
-        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs text-[#E8A69E] transition hover:bg-white/[.07]"
-      >
-        <Trash2 size={15} />
-        Delete card
-      </button>
+      {!isCombined && (
+        <>
+          <div className="my-1 border-t border-white/[.07]" />
+          <button
+            onClick={onDelete}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs text-[#E8A69E] transition hover:bg-white/[.07]"
+          >
+            <Trash2 size={15} />
+            Delete card
+          </button>
+        </>
+      )}
     </div>
   );
 }
