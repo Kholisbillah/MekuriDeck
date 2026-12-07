@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -7,9 +7,22 @@ import {
   FlipHorizontal2,
   Search,
   Shuffle,
+  Type,
   X,
 } from 'lucide-react';
 import type { Deck, StudyCard } from './types';
+
+const LIST_FONT_SIZE_KEY = 'kado-list-font-size';
+
+function loadListFontSize(): number {
+  try {
+    const saved = Number(localStorage.getItem(LIST_FONT_SIZE_KEY));
+    if (!Number.isNaN(saved) && saved >= 12 && saved <= 26) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 15;
+}
 
 function renderCellText(text: string) {
   const parts = text.split(/(（[^）]+）|\([^)]+\))/g);
@@ -55,6 +68,29 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
   const [blurRight, setBlurRight] = useState(false);
   const [peekedLeft, setPeekedLeft] = useState<Set<number>>(() => new Set());
   const [peekedRight, setPeekedRight] = useState<Set<number>>(() => new Set());
+  const [fontSize, setFontSize] = useState<number>(loadListFontSize);
+  const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const fontMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!fontMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (fontMenuRef.current && !fontMenuRef.current.contains(event.target as Node)) {
+        setFontMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [fontMenuOpen]);
+
+  const handleFontSizeChange = (size: number) => {
+    setFontSize(size);
+    try {
+      localStorage.setItem(LIST_FONT_SIZE_KEY, String(size));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const visibleRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -132,6 +168,41 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              <div ref={fontMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setFontMenuOpen((open) => !open)}
+                  aria-label="Adjust font size"
+                  aria-expanded={fontMenuOpen}
+                  title={`Font size (${fontSize}px)`}
+                  className={`grid h-10 w-10 place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] active:scale-95 ${
+                    fontMenuOpen
+                      ? 'border-white/30 text-white'
+                      : 'border-white/[0.12] text-[#D5D5D8] hover:text-white'
+                  }`}
+                >
+                  <Type size={15} />
+                </button>
+
+                {fontMenuOpen && (
+                  <div className="absolute right-0 top-12 z-30 w-48 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 px-3.5 py-3 shadow-2xl backdrop-blur-xl">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-[#8E8E93]">Font size</span>
+                      <span className="text-[11px] tabular-nums text-[#D5D5D8]">{fontSize}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={12}
+                      max={26}
+                      step={1}
+                      value={fontSize}
+                      onChange={(e) => handleFontSizeChange(Number(e.target.value))}
+                      aria-label="Table font size"
+                      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.12] accent-[#F3F3F3]"
+                    />
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={handleShuffle}
@@ -250,8 +321,8 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
                     }`}
                   >
                     <p
-                      style={{ wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
-                      className={`whitespace-pre-wrap text-sm sm:text-[15px] leading-[1.45] transition-[filter,opacity] duration-200 ease-out ${
+                      style={{ fontSize: `${fontSize}px`, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
+                      className={`whitespace-pre-wrap leading-[1.45] transition-[filter,opacity] duration-200 ease-out ${
                         swapped ? 'text-[#EAEAEA]' : 'font-medium text-[#F3F3F3]'
                       } ${isLeftHidden ? 'blur-[6px] opacity-30 select-none' : 'blur-0 opacity-100'}`}
                     >
@@ -269,8 +340,8 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
                     }`}
                   >
                     <p
-                      style={{ wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
-                      className={`whitespace-pre-wrap text-sm sm:text-[15px] leading-[1.45] transition-[filter,opacity] duration-200 ease-out ${
+                      style={{ fontSize: `${fontSize}px`, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
+                      className={`whitespace-pre-wrap leading-[1.45] transition-[filter,opacity] duration-200 ease-out ${
                         swapped ? 'font-medium text-[#F3F3F3]' : 'text-[#EAEAEA]'
                       } ${isRightHidden ? 'blur-[6px] opacity-30 select-none' : 'blur-0 opacity-100'}`}
                     >
