@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, Flame, Layers3, RotateCcw } from 'lucide-react';
-import { folderThemes } from './GlassFolder';
+import { folderThemes } from './data';
 import type { StreakState } from './streak';
 import type { Deck, StudyCard } from './types';
 

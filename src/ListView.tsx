@@ -2,15 +2,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
+  Check,
   Eye,
   EyeOff,
   FlipHorizontal2,
+  List,
   Search,
   Shuffle,
   Type,
   X,
 } from 'lucide-react';
-import type { Deck, StudyCard } from './types';
+import type { CardMode, Deck, StudyCard } from './types';
+
+const MODE_OPTIONS: {
+  value: CardMode;
+  label: string;
+  desc: string;
+  icon: typeof FlipHorizontal2;
+}[] = [
+  { value: 'flip', label: '3D Flip', desc: 'Tap card to flip over', icon: FlipHorizontal2 },
+  { value: 'reveal', label: 'Single-side reveal', desc: 'Tap to unblur answer', icon: Eye },
+  { value: 'list', label: 'Study list', desc: '2-column table with blur', icon: List },
+];
 
 const LIST_FONT_SIZE_KEY = 'kado-list-font-size';
 
@@ -54,13 +67,16 @@ function shuffleList<T>(items: T[]): T[] {
 
 interface ListViewProps {
   deck: Deck;
+  cards?: StudyCard[];
   onBack: () => void;
-  onOpenFlashcard: () => void;
+  onChangeMode: (mode: CardMode) => void;
 }
 
-export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
+export function ListView({ deck, cards, onBack, onChangeMode }: ListViewProps) {
   const [rows, setRows] = useState<StudyCard[]>(() =>
-    deck.cards.map((card, originalIndex) => ({ ...card, originalIndex })),
+    cards && cards.length > 0
+      ? [...cards]
+      : deck.cards.map((card, originalIndex) => ({ ...card, originalIndex })),
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [swapped, setSwapped] = useState(false);
@@ -70,18 +86,24 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
   const [peekedRight, setPeekedRight] = useState<Set<number>>(() => new Set());
   const [fontSize, setFontSize] = useState<number>(loadListFontSize);
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const fontMenuRef = useRef<HTMLDivElement>(null);
+  const modeMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!fontMenuOpen) return;
+    if (!fontMenuOpen && !modeMenuOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
-      if (fontMenuRef.current && !fontMenuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (fontMenuOpen && fontMenuRef.current && !fontMenuRef.current.contains(target)) {
         setFontMenuOpen(false);
+      }
+      if (modeMenuOpen && modeMenuRef.current && !modeMenuRef.current.contains(target)) {
+        setModeMenuOpen(false);
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [fontMenuOpen]);
+  }, [fontMenuOpen, modeMenuOpen]);
 
   const handleFontSizeChange = (size: number) => {
     setFontSize(size);
@@ -146,7 +168,7 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
   return (
     <div className="app-grid min-h-[100dvh] text-[#F3F3F3]">
       {/* Sticky Top Header + Search + Column Controls */}
-      <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#121214]/95 backdrop-blur-md">
+      <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#121214]/[0.98]">
         <div className="mx-auto max-w-4xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 sm:px-8 space-y-3">
           {/* Row 1: Navigation & Actions */}
           <header className="flex items-center justify-between gap-2">
@@ -221,15 +243,57 @@ export function ListView({ deck, onBack, onOpenFlashcard }: ListViewProps) {
               >
                 <ArrowLeftRight size={15} />
               </button>
-              <button
-                type="button"
-                onClick={onOpenFlashcard}
-                aria-label="Switch to flashcard mode"
-                title="Switch to flashcard mode"
-                className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
-              >
-                <FlipHorizontal2 size={15} />
-              </button>
+              <div ref={modeMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFontMenuOpen(false);
+                    setModeMenuOpen((open) => !open);
+                  }}
+                  aria-label="Switch study mode"
+                  aria-expanded={modeMenuOpen}
+                  title="Switch study mode"
+                  className={`grid h-10 w-10 place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] active:scale-95 ${
+                    modeMenuOpen
+                      ? 'border-white/30 text-white'
+                      : 'border-white/[0.12] text-[#D5D5D8] hover:text-white'
+                  }`}
+                >
+                  <List size={15} />
+                </button>
+
+                {modeMenuOpen && (
+                  <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                    {MODE_OPTIONS.map(({ value, label, desc, icon: ModeIcon }) => {
+                      const active = value === 'list';
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => {
+                            setModeMenuOpen(false);
+                            if (value !== 'list') onChangeMode(value);
+                          }}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                            active
+                              ? 'bg-white/[0.1] text-[#F3F3F3]'
+                              : 'text-[#B5B5BC] hover:bg-white/[0.06] hover:text-white'
+                          }`}
+                        >
+                          <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-[#D5D5D8]">
+                            <ModeIcon size={14} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium leading-tight">{label}</p>
+                            <p className="mt-0.5 text-[10px] text-[#8E8E93]">{desc}</p>
+                          </div>
+                          {active && <Check size={14} className="shrink-0 text-[#A3C9A8]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 

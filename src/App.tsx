@@ -2,14 +2,16 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { Check, X } from 'lucide-react';
 import { accentOptions, aiPrompt } from './data';
 import { HomeView } from './HomeView';
-import { ListView } from './ListView';
-import { StudyView, type Answer } from './StudyView';
-import { SummaryView, type Summary } from './SummaryView';
+import type { Answer } from './StudyView';
+import type { Summary } from './SummaryView';
 import sound from './sound';
 import { completeStudySession, getStreakState, recordStudyReview, type StreakState } from './streak';
 import type { Accent, CardMode, Deck, Flashcard, SavedSession, StudyCard } from './types';
 
 const DeckModal = lazy(() => import('./DeckModal').then((m) => ({ default: m.DeckModal })));
+const StudyView = lazy(() => import('./StudyView').then((m) => ({ default: m.StudyView })));
+const ListView = lazy(() => import('./ListView').then((m) => ({ default: m.ListView })));
+const SummaryView = lazy(() => import('./SummaryView').then((m) => ({ default: m.SummaryView })));
 
 type View = 'home' | 'study' | 'summary' | 'list';
 type Modal = 'new' | 'edit' | 'card' | null;
@@ -233,6 +235,7 @@ function App() {
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [editingCardIndex, setEditingCardIndex] = useState<number | null>(null);
   const [studyCards, setStudyCards] = useState<StudyCard[]>([]);
+  const [listCards, setListCards] = useState<StudyCard[] | null>(null);
   const [studyIndex, setStudyIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [answers, setAnswers] = useState<Record<number, Answer>>({});
@@ -336,6 +339,7 @@ function App() {
       const now = Date.now();
       setLastOpenedMap((current) => ({ ...current, [deck.id]: now }));
       setSelectedDeck(deck);
+      setListCards(null);
       saveActiveDeckId(null);
       setView('list');
       return;
@@ -366,6 +370,7 @@ function App() {
     };
     if (cardMode === 'list') {
       setSelectedDeck(virtualDeck);
+      setListCards(null);
       saveActiveDeckId(null);
       setView('list');
       return;
@@ -530,7 +535,7 @@ function App() {
     setEditingCardIndex(null);
   };
 
-  const deleteDeck = (deck: Deck) => {
+  const deleteDeck = useCallback((deck: Deck) => {
     if (!window.confirm(`Delete “${deck.title}”?`)) return;
     if (deck.id.startsWith('bundled-')) {
       try {
@@ -551,13 +556,16 @@ function App() {
       return next;
     });
     if (loadActiveDeckId() === deck.id) saveActiveDeckId(null);
-    if (selectedDeck?.id === deck.id) {
-      setSelectedDeck(null);
-      setView('home');
-    }
-  };
+    setSelectedDeck((current) => {
+      if (current?.id === deck.id) {
+        setView('home');
+        return null;
+      }
+      return current;
+    });
+  }, []);
 
-  const exportDeck = (deck: Deck) => {
+  const exportDeck = useCallback((deck: Deck) => {
     const payload = JSON.stringify({ title: deck.title, category: deck.category, accent: deck.accent, sticker: deck.sticker, cards: deck.cards }, null, 2);
     const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
     const link = document.createElement('a');
@@ -565,7 +573,7 @@ function App() {
     link.download = `${deck.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
     link.click();
     URL.revokeObjectURL(url);
-  };
+  }, []);
 
   const handleImport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -624,20 +632,51 @@ function App() {
     }
   }, []);
 
+  const handleSwitchModeInSession = useCallback((nextMode: CardMode) => {
+    handleChangeCardMode(nextMode);
+    setStudyMenuOpen(false);
+    if (!selectedDeck) return;
+
+    if (nextMode === 'list') {
+      // Preserve the active session's cards (e.g., missed-cards subset) when switching to Study List
+      setListCards(studyCards.length > 0 ? studyCards : null);
+      saveActiveDeckId(null);
+      setView('list');
+      return;
+    }
+
+    // Switching from ListView -> Flashcard ('flip' or 'reveal')
+    if (view === 'list') {
+      if (listCards && listCards.length > 0 && studyCards.length > 0) {
+        saveActiveDeckId(selectedDeck.id === COMBINED_DECK_ID ? null : selectedDeck.id);
+        setView('study');
+      } else {
+        openFlashcardDeck(selectedDeck);
+      }
+    }
+  }, [handleChangeCardMode, selectedDeck, studyCards, view, listCards, openFlashcardDeck]);
+
   if (view === 'list' && selectedDeck) {
+    const listKey = `${selectedDeck.id}-${listCards ? listCards.map((c) => c.originalIndex).join(',') : 'all'}`;
     return (
-      <ListView
-        key={selectedDeck.id}
-        deck={selectedDeck}
-        onBack={() => setView('home')}
-        onOpenFlashcard={() => openFlashcardDeck(selectedDeck)}
-      />
+      <Suspense fallback={<div className="app-grid min-h-[100dvh]" />}>
+        <ListView
+          key={listKey}
+          deck={selectedDeck}
+          cards={listCards ?? undefined}
+          onBack={() => {
+            setListCards(null);
+            setView('home');
+          }}
+          onChangeMode={handleSwitchModeInSession}
+        />
+      </Suspense>
     );
   }
 
   if (view === 'study' && selectedDeck && currentCard) {
     return (
-      <>
+      <Suspense fallback={<div className="app-grid min-h-[100dvh]" />}>
         <StudyView
           deck={currentStudyDeck}
           cards={studyCards}
@@ -657,11 +696,7 @@ function App() {
           onPrevious={goPrevious}
           onNext={goNext}
           onAutoNext={goAutoNext}
-          onOpenList={() => {
-            setStudyMenuOpen(false);
-            saveActiveDeckId(null);
-            setView('list');
-          }}
+          onChangeMode={handleSwitchModeInSession}
           onRestartSession={() => startStudy(selectedDeck, studyCards)}
           onRestartFullDeck={() => startStudy(selectedDeck)}
           isSubsetSession={studyCards.length < selectedDeck.cards.length}
@@ -693,20 +728,22 @@ function App() {
             onClose={closeModal}
           />
         )}
-      </>
+      </Suspense>
     );
   }
 
   if (view === 'summary' && summary) {
     return (
-      <SummaryView
-        summary={summary}
-        streak={streak}
-        onBack={() => setView('home')}
-        onRestartAll={() => startStudy(summary.deck)}
-        onRestartSame={() => startStudy(summary.deck, summary.sessionCards)}
-        onRestartMissed={() => startStudy(summary.deck, summary.missedCards)}
-      />
+      <Suspense fallback={<div className="app-grid min-h-[100dvh]" />}>
+        <SummaryView
+          summary={summary}
+          streak={streak}
+          onBack={() => setView('home')}
+          onRestartAll={() => startStudy(summary.deck)}
+          onRestartSame={() => startStudy(summary.deck, summary.sessionCards)}
+          onRestartMissed={() => startStudy(summary.deck, summary.missedCards)}
+        />
+      </Suspense>
     );
   }
 
@@ -738,6 +775,7 @@ function App() {
           <DeckModal
             mode={modal === 'edit' ? 'edit' : 'new'}
             deck={editingDeck ?? undefined}
+            defaultCategory={category !== 'All' ? category : undefined}
             existingCategories={categories}
             importText={importText}
             importError={importError}

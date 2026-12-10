@@ -14,8 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { aiPrompt } from './data';
-import { folderThemes } from './GlassFolder';
+import { aiPrompt, folderThemes } from './data';
 import type { Accent, Deck, Flashcard } from './types';
 
 const ACCENT_SWATCHES: { accent: Accent; hex: string; label: string }[] = [
@@ -136,6 +135,7 @@ function ModalShell({
 export interface DeckModalProps {
   mode: 'new' | 'edit' | 'import';
   deck?: Deck;
+  defaultCategory?: string;
   existingCategories: string[];
   importText: string;
   importError: string;
@@ -151,6 +151,7 @@ export interface DeckModalProps {
 export function DeckModal({
   mode,
   deck,
+  defaultCategory,
   existingCategories,
   importText,
   importError,
@@ -167,7 +168,7 @@ export function DeckModal({
   const [entryMode, setEntryMode] = useState<'rows' | 'bulk'>('rows');
 
   const [title, setTitle] = useState(deck?.title ?? '');
-  const [category, setCategory] = useState(deck?.category ?? '');
+  const [category, setCategory] = useState(deck?.category ?? defaultCategory ?? '');
   const [accent, setAccent] = useState<Accent>(deck?.accent ?? 'sage');
   const [cards, setCards] = useState<Flashcard[]>(
     deck?.cards.length ? deck.cards : [{ front: '', back: '' }],

@@ -69,6 +69,74 @@ export const accentClasses: Record<Accent, { tab: string; glow: string; tint: st
 
 export const accentOptions: Accent[] = ['sage', 'ice', 'peach', 'lavender', 'sand', 'amber', 'slate', 'rose'];
 
+export const folderThemes: Record<
+  string,
+  {
+    backShell: string;
+    tab: string;
+    frontFlap: string;
+    glow: string;
+    pillBorder: string;
+  }
+> = {
+  sage: {
+    backShell: 'bg-[#213527]',
+    tab: 'bg-[#294231]',
+    frontFlap: 'bg-gradient-to-b from-[#395B43] via-[#2A4332] to-[#1D3023]',
+    glow: 'rgba(163, 201, 168, 0.22)',
+    pillBorder: 'border-[#A3C9A8]/30',
+  },
+  ice: {
+    backShell: 'bg-[#1E2E42]',
+    tab: 'bg-[#263A53]',
+    frontFlap: 'bg-gradient-to-b from-[#35547B] via-[#243C5A] to-[#18283D]',
+    glow: 'rgba(158, 197, 229, 0.22)',
+    pillBorder: 'border-[#9EC5E5]/30',
+  },
+  peach: {
+    backShell: 'bg-[#3A261F]',
+    tab: 'bg-[#483027]',
+    frontFlap: 'bg-gradient-to-b from-[#664337] via-[#4B3027] to-[#321F19]',
+    glow: 'rgba(232, 180, 154, 0.22)',
+    pillBorder: 'border-[#E8B49A]/30',
+  },
+  lavender: {
+    backShell: 'bg-[#2E2445]',
+    tab: 'bg-[#3A2E57]',
+    frontFlap: 'bg-gradient-to-b from-[#53437D] via-[#3C305C] to-[#271E3D]',
+    glow: 'rgba(190, 179, 229, 0.22)',
+    pillBorder: 'border-[#BEB3E5]/30',
+  },
+  sand: {
+    backShell: 'bg-[#373020]',
+    tab: 'bg-[#463D29]',
+    frontFlap: 'bg-gradient-to-b from-[#62563A] via-[#483F2B] to-[#302A1C]',
+    glow: 'rgba(223, 207, 166, 0.22)',
+    pillBorder: 'border-[#DFCFA6]/30',
+  },
+  amber: {
+    backShell: 'bg-[#3D3010]',
+    tab: 'bg-[#4E3D14]',
+    frontFlap: 'bg-gradient-to-b from-[#6E571E] via-[#514015] to-[#362A0D]',
+    glow: 'rgba(229, 198, 135, 0.22)',
+    pillBorder: 'border-[#E5C687]/30',
+  },
+  slate: {
+    backShell: 'bg-[#1E2635]',
+    tab: 'bg-[#283144]',
+    frontFlap: 'bg-gradient-to-b from-[#364762] via-[#263348] to-[#192231]',
+    glow: 'rgba(148, 163, 184, 0.22)',
+    pillBorder: 'border-[#94A3B8]/30',
+  },
+  rose: {
+    backShell: 'bg-[#3A1F27]',
+    tab: 'bg-[#4A2733]',
+    frontFlap: 'bg-gradient-to-b from-[#663747] via-[#4B2834] to-[#321C23]',
+    glow: 'rgba(226, 154, 154, 0.22)',
+    pillBorder: 'border-[#E29A9A]/30',
+  },
+};
+
 export const aiPrompt = `Create a flashcard deck as valid JSON only. Use this exact shape:
 {
   "title": "Deck title",

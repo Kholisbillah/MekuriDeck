@@ -8,6 +8,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  FlipHorizontal2,
   List,
   MoreVertical,
   Pause,
@@ -21,7 +23,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
-import type { Deck, StudyCard } from './types';
+import type { CardMode, Deck, StudyCard } from './types';
 
 export type Answer = 'got' | 'missed';
 type TextAlign = 'left' | 'center' | 'right';
@@ -131,7 +133,7 @@ interface StudyViewProps {
   onPrevious: () => void;
   onNext: () => void;
   onAutoNext: () => void;
-  onOpenList: () => void;
+  onChangeMode: (mode: CardMode) => void;
   onRestartSession: () => void;
   onRestartFullDeck: () => void;
   isSubsetSession: boolean;
@@ -162,7 +164,7 @@ export function StudyView({
   onPrevious,
   onNext,
   onAutoNext,
-  onOpenList,
+  onChangeMode,
   onRestartSession,
   onRestartFullDeck,
   isSubsetSession,
@@ -565,11 +567,12 @@ export function StudyView({
                   textAlign={textAlign}
                   fontSize={flipped ? backFontSize : frontFontSize}
                   fontSizeLabel={flipped ? 'Back font size' : 'Front font size'}
+                  cardMode={cardMode}
                   autoPlaySpeed={autoPlaySpeed}
                   onChangeTextAlign={handleTextAlignChange}
                   onChangeFontSize={flipped ? handleBackFontSizeChange : handleFrontFontSizeChange}
                   onChangeAutoPlaySpeed={handleAutoPlaySpeedChange}
-                  onOpenList={onOpenList}
+                  onChangeMode={onChangeMode}
                   onRestartSession={onRestartSession}
                   onRestartFullDeck={onRestartFullDeck}
                   isSubsetSession={isSubsetSession}
@@ -856,11 +859,12 @@ function StudyMenu({
   textAlign,
   fontSize,
   fontSizeLabel,
+  cardMode,
   autoPlaySpeed,
   onChangeTextAlign,
   onChangeFontSize,
   onChangeAutoPlaySpeed,
-  onOpenList,
+  onChangeMode,
   onRestartSession,
   onRestartFullDeck,
   isSubsetSession,
@@ -874,11 +878,12 @@ function StudyMenu({
   textAlign: TextAlign;
   fontSize: number;
   fontSizeLabel: string;
+  cardMode: 'flip' | 'reveal';
   autoPlaySpeed: number;
   onChangeTextAlign: (align: TextAlign) => void;
   onChangeFontSize: (size: number) => void;
   onChangeAutoPlaySpeed: (speed: number) => void;
-  onOpenList: () => void;
+  onChangeMode: (mode: CardMode) => void;
   onRestartSession: () => void;
   onRestartFullDeck: () => void;
   isSubsetSession: boolean;
@@ -898,7 +903,6 @@ function StudyMenu({
       : [{ label: 'Restart set', icon: RotateCcw, action: onRestartFullDeck }]),
     { label: 'Shuffle set', icon: Shuffle, action: onShuffle },
     { label: 'Swap front / back', icon: ArrowLeftRight, action: onSwap },
-    { label: 'Open as list', icon: List, action: onOpenList },
     ...(!isCombined
       ? [
           { label: 'Add card', icon: Plus, action: onAdd },
@@ -911,8 +915,35 @@ function StudyMenu({
     { value: 'center', icon: AlignCenter, label: 'Align center' },
     { value: 'right', icon: AlignRight, label: 'Align right' },
   ];
+  const modeOptions: { value: CardMode; icon: typeof FlipHorizontal2; label: string }[] = [
+    { value: 'flip', icon: FlipHorizontal2, label: '3D Flip' },
+    { value: 'reveal', icon: Eye, label: 'Single-side reveal' },
+    { value: 'list', icon: List, label: 'Study list' },
+  ];
   return (
     <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+      <div className="px-2.5 pb-1 pt-2">
+        <span className="mb-1.5 block text-[11px] font-medium text-[#8E8E93]">Study mode</span>
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[.08] bg-[#18191C] p-1">
+          {modeOptions.map(({ value, icon: ModeIcon, label }) => {
+            const active = cardMode === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={() => onChangeMode(value)}
+                className={`grid h-7 place-items-center rounded-lg transition ${
+                  active ? 'bg-white/[.14] text-[#F3F3F3]' : 'text-[#8E8E93] hover:text-white'
+                }`}
+              >
+                <ModeIcon size={14} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div className="px-2.5 py-2">
         <span className="mb-1.5 block text-[11px] font-medium text-[#8E8E93]">Text align</span>
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[.08] bg-[#18191C] p-1">
