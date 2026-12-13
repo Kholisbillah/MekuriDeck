@@ -18,11 +18,55 @@ export type Deck = {
 
 export type StudyCard = Flashcard & {
   originalIndex: number;
+  sourceDeckId?: string;
+  sourceCardIndex?: number;
 };
 
 export type SavedSession = {
   cardOrder: number[];
   studyIndex: number;
   answers: Record<number, 'got' | 'missed'>;
+  updatedAt: number;
+};
+
+export type SessionCardRef = {
+  deckId: string;
+  cardIndex: number;
+};
+
+export type SessionHistoryItem = {
+  id: string;
+  deckId: string;
+  title: string;
+  category: string;
+  accent: Accent;
+  isCombined: boolean;
+  isSubset: boolean;
+  status: 'in_progress' | 'completed';
+  cardRefs: SessionCardRef[];
+  studyIndex: number;
+  answers: Record<number, 'got' | 'missed'>;
+  gotCount: number;
+  missedCount: number;
+  updatedAt: number;
+};
+
+export type RepetitiveRating = 'again' | 'hard' | 'good' | 'easy';
+
+export type RepetitiveCardState = {
+  status: 'new' | RepetitiveRating;
+  dueRound: number;
+  reps: number;
+  streak?: number;
+};
+
+export type RepetitiveSet = {
+  id: string;
+  title: string;
+  deckIds: string[];
+  batchSize: number;
+  currentRound: number;
+  cardStates: Record<string, RepetitiveCardState>;
+  createdAt: number;
   updatedAt: number;
 };

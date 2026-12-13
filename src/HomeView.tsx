@@ -8,11 +8,16 @@ import {
   Flame,
   FlipHorizontal2,
   Folder,
+  History,
   LayoutGrid,
   List,
+  MoreVertical,
   Play,
   Plus,
+  Repeat,
+  RotateCcw,
   Search,
+  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -20,7 +25,8 @@ import {
 import { accentOptions } from './data';
 import { CATEGORY_COLOR_SWATCHES, CategoryFolder } from './CategoryFolder';
 import { DeckFileItem, DeckFileSvgDefs } from './DeckFileItem';
-import type { Accent, CardMode, Deck, SavedSession } from './types';
+import { BATCH_SIZE_OPTIONS, getRepetitiveSetStats } from './repetitive';
+import type { Accent, CardMode, Deck, RepetitiveSet, SavedSession } from './types';
 import type { StreakState } from './streak';
 
 type SortOption = 'alpha' | 'recent';
@@ -98,12 +104,23 @@ interface HomeViewProps {
   streak: StreakState;
   soundMuted: boolean;
   cardMode: CardMode;
+  hasInProgressHistory: boolean;
+  homeTab: 'decks' | 'repetitive';
+  repetitiveSets: RepetitiveSet[];
+  onChangeHomeTab: (tab: 'decks' | 'repetitive') => void;
   onSelectCategory: (category: string) => void;
   onToggleSound: () => void;
   onChangeCardMode: (mode: CardMode) => void;
+  onOpenHistory: () => void;
   onOpenImport: () => void;
+  onOpenNewRepetitive: () => void;
   onStudyDeck: (deck: Deck) => void;
   onStudyCombined: (selectedDecks: Deck[]) => void;
+  onStartRepetitiveSet: (set: RepetitiveSet) => void;
+  onStartRepetitiveDecks: (selectedDecks: Deck[], customTitle?: string) => void;
+  onUpdateRepBatchSize: (setId: string, batchSize: number) => void;
+  onResetRepSet: (setId: string) => void;
+  onDeleteRepSet: (setId: string) => void;
   onExportDeck: (deck: Deck) => void;
   onDeleteDeck: (deck: Deck) => void;
   onEditDeck: (deck: Deck) => void;
@@ -118,12 +135,23 @@ export function HomeView({
   streak,
   soundMuted,
   cardMode,
+  hasInProgressHistory,
+  homeTab,
+  repetitiveSets,
+  onChangeHomeTab,
   onSelectCategory,
   onToggleSound,
   onChangeCardMode,
+  onOpenHistory,
   onOpenImport,
+  onOpenNewRepetitive,
   onStudyDeck,
   onStudyCombined,
+  onStartRepetitiveSet,
+  onStartRepetitiveDecks,
+  onUpdateRepBatchSize,
+  onResetRepSet,
+  onDeleteRepSet,
   onExportDeck,
   onDeleteDeck,
   onEditDeck,
@@ -141,6 +169,7 @@ export function HomeView({
   const modeMenuRef = useRef<HTMLDivElement>(null);
 
   const openCategory = selectedCategory !== 'All' ? selectedCategory : null;
+  const isRepetitiveTab = !openCategory && homeTab === 'repetitive';
   const isSearching = searchQuery.trim().length > 0;
   const showFileExplorer = Boolean(openCategory || isSearching);
 
@@ -357,6 +386,23 @@ export function HomeView({
     [decks, onStudyCombined],
   );
 
+  const handleStartRepetitiveCategory = useCallback(
+    (cat: string) => {
+      const targetDecks = decks
+        .filter((d) => (d.category?.trim() || 'General') === cat)
+        .sort((a, b) => compareAlpha(a.title, b.title));
+      if (targetDecks.length > 0) onStartRepetitiveDecks(targetDecks, cat);
+    },
+    [decks, onStartRepetitiveDecks],
+  );
+
+  const handleStartRepetitiveSingleDeck = useCallback(
+    (deck: Deck) => {
+      onStartRepetitiveDecks([deck], deck.title);
+    },
+    [onStartRepetitiveDecks],
+  );
+
   const allVisibleSelected =
     visibleDecks.length > 0 && visibleDecks.every((deck) => selectedDeckIds.has(deck.id));
 
@@ -403,6 +449,14 @@ export function HomeView({
     onStudyCombined(chosen);
   };
 
+  const handleStartSelectedRepetitive = () => {
+    if (selectedDecksOrdered.length === 0) return;
+    const chosen = selectedDecksOrdered;
+    setSelectMode(false);
+    setSelectedDeckIds(new Set());
+    onStartRepetitiveDecks(chosen);
+  };
+
   const activeSortLabel = SORT_OPTIONS.find((opt) => opt.value === sortBy)?.shortLabel ?? 'A–Z';
   const showFloatingSelectBar = selectMode || selectedDeckIds.size > 0;
 
@@ -410,157 +464,238 @@ export function HomeView({
     <div className="app-grid min-h-screen text-[#F3F3F3]">
       <DeckFileSvgDefs />
       <main
-        className={`mx-auto max-w-5xl px-4 sm:px-6 md:px-8 pt-[calc(env(safe-area-inset-top)+1rem)] md:pt-[calc(env(safe-area-inset-top)+1.5rem)] space-y-4 sm:space-y-5 ${
-          showFloatingSelectBar ? 'pb-28' : 'pb-12'
+        className={`mx-auto max-w-5xl px-4 sm:px-6 md:px-8 pt-[calc(env(safe-area-inset-top)+1rem)] md:pt-[calc(env(safe-area-inset-top)+1.5rem)] space-y-3 sm:space-y-4 ${
+          showFloatingSelectBar ? 'pb-28' : 'pb-24 sm:pb-12'
         }`}
       >
         {/* 1. Header Row (Root vs Inside Category Folder Breadcrumb) */}
-        <header className="flex items-center justify-between gap-3">
-          {openCategory ? (
-            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={handleBackToRoot}
-                aria-label="Back to folders"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
-              >
-                <ArrowLeft size={16} />
-              </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#8E8E93]">
-                  <button
-                    type="button"
-                    onClick={handleBackToRoot}
-                    className="transition hover:text-[#F3F3F3]"
-                  >
-                    My decks
-                  </button>
-                  <span className="opacity-45">/</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: activeCategoryHex }}
-                    aria-hidden
-                  />
-                  <h1 className="truncate text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#F3F3F3]">
-                    {openCategory}
-                  </h1>
-                </div>
-                {activeCategoryMeta && (
-                  <p className="mt-0.5 text-xs tabular-nums text-[#8E8E93]">
-                    {activeCategoryMeta.decks.length}{' '}
-                    {activeCategoryMeta.decks.length === 1 ? 'deck' : 'decks'} ·{' '}
-                    {activeCategoryMeta.cardCount} cards
-                  </p>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="min-w-0">
-              <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.03em] sm:text-4xl text-[#F3F3F3]">
-                My decks
-              </h1>
-              <div className="mt-1.5 flex items-center gap-2 whitespace-nowrap text-xs text-[#8E8E93]">
-                <span className="tabular-nums">
-                  {categoryFolders.length} {categoryFolders.length === 1 ? 'folder' : 'folders'} ·{' '}
-                  {totalCards} cards
-                </span>
-                <span className="h-1 w-1 shrink-0 rounded-full bg-[#59595F]" />
-                <div
-                  className={`inline-flex items-center gap-1 text-xs tabular-nums ${
-                    streak.studiedToday ? 'text-[#DFCFA6]' : 'text-[#8E8E93]'
-                  }`}
-                >
-                  <Flame size={13} fill="currentColor" className="shrink-0" />
-                  <span>{streak.streak ? `${streak.streak}d` : 'Start'}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Compact grouped utility pill: Card Mode Dropdown + Sound */}
-            <div className="inline-flex h-9 items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
-              <div ref={modeMenuRef} className="relative">
+        <header className="space-y-2.5 sm:space-y-2">
+          <div className="flex items-center justify-between gap-2 sm:gap-3">
+            {openCategory ? (
+              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                 <button
                   type="button"
-                  onClick={() => setModeMenuOpen((open) => !open)}
-                  aria-label="Study display mode"
-                  aria-expanded={modeMenuOpen}
-                  title="Study display mode"
-                  className="grid h-8 w-8 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
+                  onClick={handleBackToRoot}
+                  aria-label="Back to folders"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
                 >
-                  {cardMode === 'reveal' ? (
-                    <Eye size={15} />
-                  ) : cardMode === 'list' ? (
-                    <List size={15} />
-                  ) : (
-                    <FlipHorizontal2 size={15} />
+                  <ArrowLeft size={16} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1 text-[11px] leading-none text-[#8E8E93]">
+                    <button
+                      type="button"
+                      onClick={handleBackToRoot}
+                      className="transition hover:text-[#F3F3F3]"
+                    >
+                      My decks
+                    </button>
+                    <span className="opacity-45">/</span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5 sm:gap-2">
+                    <span
+                      className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: activeCategoryHex }}
+                      aria-hidden
+                    />
+                    <h1 className="truncate text-lg sm:text-2xl font-semibold tracking-[-0.02em] text-[#F3F3F3]">
+                      {openCategory}
+                    </h1>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <h1 className="min-w-0 truncate text-[26px] leading-none font-semibold tracking-[-0.03em] sm:text-4xl text-[#F3F3F3]">
+                My decks
+              </h1>
+            )}
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* Compact grouped utility pill: History + Card Mode Dropdown + Sound */}
+              <div className="inline-flex h-9 items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  aria-label="Session history"
+                  title="Session history"
+                  className="relative grid h-8 w-8 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
+                >
+                  <History size={15} />
+                  {hasInProgressHistory && (
+                    <span
+                      aria-hidden
+                      className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#DFCFA6]"
+                    />
                   )}
                 </button>
 
-                {modeMenuOpen && (
-                  <div className="absolute right-0 top-11 z-40 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
-                    {CARD_MODE_OPTIONS.map(({ value, label, desc, icon: ModeIcon }) => {
-                      const active = cardMode === value;
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          onClick={() => {
-                            onChangeCardMode(value);
-                            setModeMenuOpen(false);
-                          }}
-                          className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
-                            active
-                              ? 'bg-white/[0.1] text-[#F3F3F3]'
-                              : 'text-[#B5B5BC] hover:bg-white/[0.06] hover:text-white'
-                          }`}
-                        >
-                          <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-[#D5D5D8]">
-                            <ModeIcon size={14} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium leading-tight">{label}</p>
-                            <p className="mt-0.5 text-[10px] text-[#8E8E93]">{desc}</p>
-                          </div>
-                          {active && <Check size={14} className="shrink-0 text-[#A3C9A8]" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
+
+                <div ref={modeMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setModeMenuOpen((open) => !open)}
+                    aria-label="Study display mode"
+                    aria-expanded={modeMenuOpen}
+                    title="Study display mode"
+                    className="grid h-8 w-8 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
+                  >
+                    {cardMode === 'reveal' ? (
+                      <Eye size={15} />
+                    ) : cardMode === 'list' ? (
+                      <List size={15} />
+                    ) : (
+                      <FlipHorizontal2 size={15} />
+                    )}
+                  </button>
+
+                  {modeMenuOpen && (
+                    <div className="absolute right-0 top-11 z-40 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                      {CARD_MODE_OPTIONS.map(({ value, label, desc, icon: ModeIcon }) => {
+                        const active = cardMode === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => {
+                              onChangeCardMode(value);
+                              setModeMenuOpen(false);
+                            }}
+                            className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                              active
+                                ? 'bg-white/[0.1] text-[#F3F3F3]'
+                                : 'text-[#B5B5BC] hover:bg-white/[0.06] hover:text-white'
+                            }`}
+                          >
+                            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-[#D5D5D8]">
+                              <ModeIcon size={14} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium leading-tight">{label}</p>
+                              <p className="mt-0.5 text-[10px] text-[#8E8E93]">{desc}</p>
+                            </div>
+                            {active && <Check size={14} className="shrink-0 text-[#A3C9A8]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
+
+                <button
+                  onClick={onToggleSound}
+                  aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
+                  title={soundMuted ? 'Sound muted (tap to unmute)' : 'Sound on (tap to mute)'}
+                  className={`grid h-8 w-8 place-items-center rounded-[10px] transition active:scale-95 ${
+                    soundMuted
+                      ? 'text-[#6E6E75] hover:bg-white/[0.08] hover:text-white'
+                      : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
+                  }`}
+                >
+                  {soundMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                </button>
               </div>
 
-              <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
-
+              {/* Glossy off-white pill + New button (desktop only; mobile uses bottom-right floating +) */}
               <button
-                onClick={onToggleSound}
-                aria-label={soundMuted ? 'Turn sound on' : 'Mute sounds'}
-                title={soundMuted ? 'Sound muted (tap to unmute)' : 'Sound on (tap to mute)'}
-                className={`grid h-8 w-8 place-items-center rounded-[10px] transition active:scale-95 ${
-                  soundMuted
-                    ? 'text-[#6E6E75] hover:bg-white/[0.08] hover:text-white'
-                    : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
-                }`}
+                onClick={isRepetitiveTab ? onOpenNewRepetitive : onOpenImport}
+                className="hidden sm:flex h-9 items-center gap-1 rounded-xl bg-[#F3F3F3]/95 px-3.5 text-xs font-semibold text-[#121214] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(0,0,0,0.3)] transition hover:bg-[#F3F3F3] active:scale-[0.98]"
               >
-                {soundMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                <Plus size={14} strokeWidth={2.5} />
+                <span>New</span>
               </button>
             </div>
-
-            {/* Glossy off-white pill + New button */}
-            <button
-              onClick={onOpenImport}
-              className="flex h-9 items-center gap-1 rounded-xl bg-[#F3F3F3]/95 px-3 sm:px-3.5 text-xs font-semibold text-[#121214] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_14px_rgba(0,0,0,0.3)] transition hover:bg-[#F3F3F3] active:scale-[0.98]"
-            >
-              <Plus size={14} strokeWidth={2.5} />
-              <span>New</span>
-            </button>
           </div>
+
+          {/* Dedicated full-width metadata row below header — zero collision on mobile */}
+          {openCategory ? (
+            activeCategoryMeta && (
+              <p className="pl-11 sm:pl-12 text-xs tabular-nums text-[#8E8E93]">
+                {activeCategoryMeta.decks.length}{' '}
+                {activeCategoryMeta.decks.length === 1 ? 'deck' : 'decks'} ·{' '}
+                {activeCategoryMeta.cardCount} cards
+              </p>
+            )
+          ) : (
+            <div className="flex items-center gap-2 text-xs text-[#8E8E93]">
+              <span className="tabular-nums">
+                {categoryFolders.length} {categoryFolders.length === 1 ? 'folder' : 'folders'} ·{' '}
+                {totalCards} cards
+              </span>
+              <span className="h-1 w-1 shrink-0 rounded-full bg-[#59595F]" />
+              <div
+                className={`inline-flex items-center gap-1 text-xs tabular-nums ${
+                  streak.studiedToday ? 'text-[#DFCFA6]' : 'text-[#8E8E93]'
+                }`}
+              >
+                <Flame size={13} fill="currentColor" className="shrink-0" />
+                <span>{streak.streak ? `${streak.streak}d` : 'Start'}</span>
+              </div>
+            </div>
+          )}
         </header>
 
+        {/* 1.5 Root Tab Switcher: Full-width 2-col on mobile, compact inline pill on desktop */}
+        {!openCategory && (
+          <div className="flex items-center">
+            <div
+              role="tablist"
+              aria-label="Home sections"
+              className="grid w-full grid-cols-2 items-center rounded-xl border border-white/[0.1] bg-[#18191C] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:inline-flex sm:w-auto"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={homeTab === 'decks'}
+                onClick={() => {
+                  setOpenMenuId(null);
+                  onChangeHomeTab('decks');
+                }}
+                className={`flex h-8 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition ${
+                  homeTab === 'decks'
+                    ? 'bg-white/[0.12] text-[#F3F3F3] shadow-sm'
+                    : 'text-[#8E8E93] hover:text-[#D5D5D8]'
+                }`}
+              >
+                <Folder size={13} />
+                <span>My decks</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={homeTab === 'repetitive'}
+                onClick={() => {
+                  setOpenMenuId(null);
+                  onChangeHomeTab('repetitive');
+                }}
+                className={`flex h-8 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition ${
+                  homeTab === 'repetitive'
+                    ? 'bg-white/[0.12] text-[#F3F3F3] shadow-sm'
+                    : 'text-[#8E8E93] hover:text-[#D5D5D8]'
+                }`}
+              >
+                <Repeat size={13} className={homeTab === 'repetitive' ? 'text-[#9EC5E5]' : ''} />
+                <span>Repetitive</span>
+                {repetitiveSets.length > 0 && (
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                      homeTab === 'repetitive'
+                        ? 'bg-white/[0.12] text-[#F3F3F3]'
+                        : 'bg-white/[0.06] text-[#8E8E93]'
+                    }`}
+                  >
+                    {repetitiveSets.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 2. Responsive Explorer Toolbar: Search + Sort + (Layout & Select when viewing files) */}
+        {!isRepetitiveTab && (
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search
@@ -656,11 +791,177 @@ export function HomeView({
             )}
           </div>
         </div>
+        )}
 
-        {/* 3. Main Content: Root Category Folders OR File Explorer View */}
-        {!showFileExplorer ? (
+        {/* 3. Main Content: Repetitive Sets OR Root Category Folders OR File Explorer View */}
+        <div className="pt-1 sm:pt-1.5">
+        {isRepetitiveTab ? (
+          repetitiveSets.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+              {repetitiveSets.map((set) => {
+                const stats = getRepetitiveSetStats(set, decks);
+                const masteryPercent =
+                  stats.totalCards > 0
+                    ? Math.round((stats.masteredCount / stats.totalCards) * 100)
+                    : 0;
+                const menuKey = `rep:${set.id}`;
+                const isMenuOpen = openMenuId === menuKey;
+                return (
+                  <div
+                    key={set.id}
+                    className={`relative flex flex-col justify-between rounded-2xl border border-white/[0.09] bg-[#18191C] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition hover:border-white/[0.15] ${
+                      isMenuOpen ? 'z-30' : ''
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="truncate text-sm font-semibold text-[#F3F3F3] sm:text-[15px]">
+                              {set.title}
+                            </h3>
+                            <span className="shrink-0 rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-[#9EC5E5]">
+                              Round {set.currentRound}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs tabular-nums text-[#8E8E93]">
+                            {set.deckIds.length} {set.deckIds.length === 1 ? 'deck' : 'decks'} · {stats.totalCards} cards · {set.batchSize}/round
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          data-folder-menu
+                          aria-label={`Options for ${set.title}`}
+                          onClick={() => handleToggleMenu(menuKey)}
+                          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#8E8E93] transition hover:bg-white/[0.08] hover:text-white"
+                        >
+                          <MoreVertical size={15} />
+                        </button>
+                      </div>
+
+                      {/* Stats Chips */}
+                      <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+                        <span className="rounded-lg bg-[#E5C687]/10 px-2 py-0.5 font-medium text-[#E5C687]">
+                          {stats.dueCount} due
+                        </span>
+                        <span className="rounded-lg bg-[#9EC5E5]/10 px-2 py-0.5 font-medium text-[#9EC5E5]">
+                          {stats.newCount} new
+                        </span>
+                        <span className="rounded-lg bg-[#A3C9A8]/10 px-2 py-0.5 font-medium text-[#A3C9A8]">
+                          {stats.masteredCount} mastered
+                        </span>
+                      </div>
+
+                      {/* Mastery Progress Bar */}
+                      <div className="mt-3 flex items-center gap-2.5">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                          <div
+                            className="h-full rounded-full bg-[#A3C9A8] transition-[width] duration-300"
+                            style={{ width: `${masteryPercent}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium tabular-nums text-[#8E8E93]">
+                          {masteryPercent}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Primary Action */}
+                    <button
+                      type="button"
+                      onClick={() => onStartRepetitiveSet(set)}
+                      disabled={stats.totalCards === 0}
+                      className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F3F3F3] text-xs font-semibold text-[#121214] shadow-sm transition hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Play size={13} fill="currentColor" />
+                      <span>
+                        Start Round {set.currentRound} ({stats.nextBatchCount} cards)
+                      </span>
+                    </button>
+
+                    {/* Set Options Dropdown */}
+                    {isMenuOpen && (
+                      <div
+                        data-folder-menu
+                        className="absolute right-3 top-12 z-40 w-48 overflow-hidden rounded-2xl border border-white/10 bg-[#222327]/95 p-2 shadow-2xl backdrop-blur-xl"
+                      >
+                        <p className="px-1.5 pb-1.5 text-[11px] font-medium text-[#8E8E93]">
+                          Cards per round
+                        </p>
+                        <div className="grid grid-cols-4 gap-1 px-1 pb-2">
+                          {BATCH_SIZE_OPTIONS.map((size) => {
+                            const active = set.batchSize === size;
+                            return (
+                              <button
+                                key={size}
+                                type="button"
+                                onClick={() => {
+                                  onUpdateRepBatchSize(set.id, size);
+                                  handleCloseMenu();
+                                }}
+                                className={`h-7 rounded-lg text-[11px] font-medium tabular-nums transition ${
+                                  active
+                                    ? 'bg-[#F3F3F3] text-[#121214]'
+                                    : 'bg-white/[0.06] text-[#D5D5D8] hover:bg-white/[0.12]'
+                                }`}
+                              >
+                                {size}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="my-1 border-t border-white/[0.08]" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onResetRepSet(set.id);
+                            handleCloseMenu();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-[#E2E2E6] transition hover:bg-white/[.08]"
+                        >
+                          <RotateCcw size={13} />
+                          <span>Reset progress</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteRepSet(set.id);
+                            handleCloseMenu();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-[#E8A69E] transition hover:bg-white/[.08]"
+                        >
+                          <Trash2 size={13} />
+                          <span>Delete set</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="glass rounded-3xl px-6 py-16 text-center">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.07] text-[#9EC5E5]">
+                <Repeat size={22} />
+              </div>
+              <h2 className="mt-4 text-base font-medium">No repetitive sets yet</h2>
+              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-[#8E8E93]">
+                Combine multiple decks into an Anki-style session batch without day locks. Rate cards Again, Hard, Good, or Easy at your own pace.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenNewRepetitive}
+                className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#F3F3F3] px-4 text-xs font-semibold text-[#121214] shadow-sm transition hover:bg-white active:scale-95"
+              >
+                <Plus size={14} strokeWidth={2.5} />
+                <span>New repetitive set</span>
+              </button>
+            </div>
+          )
+        ) : !showFileExplorer ? (
           categoryFolders.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 md:gap-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 md:gap-5">
               {categoryFolders.map((folder, index) => (
                 <CategoryFolder
                   key={folder.category}
@@ -676,6 +977,7 @@ export function HomeView({
                   onOpen={handleOpenCategory}
                   onChangeAccent={handleChangeCategoryAccent}
                   onStudyAll={handleStudyAllCategory}
+                  onStartRepetitive={handleStartRepetitiveCategory}
                 />
               ))}
             </div>
@@ -707,6 +1009,7 @@ export function HomeView({
                   onToggleMenu={handleToggleMenu}
                   onCloseMenu={handleCloseMenu}
                   onStudy={onStudyDeck}
+                  onStartRepetitive={handleStartRepetitiveSingleDeck}
                   onExport={onExportDeck}
                   onDelete={onDeleteDeck}
                   onEdit={onEditDeck}
@@ -729,6 +1032,7 @@ export function HomeView({
                   onToggleMenu={handleToggleMenu}
                   onCloseMenu={handleCloseMenu}
                   onStudy={onStudyDeck}
+                  onStartRepetitive={handleStartRepetitiveSingleDeck}
                   onExport={onExportDeck}
                   onDelete={onDeleteDeck}
                   onEdit={onEditDeck}
@@ -754,12 +1058,13 @@ export function HomeView({
             </button>
           </div>
         )}
+        </div>
       </main>
 
       {/* Floating Multi-Select Action Bar (persists across folders for cross-category combine) */}
       {showFloatingSelectBar && (
-        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-40 flex justify-center px-4">
-          <div className="flex w-full max-w-lg items-center justify-between gap-2 rounded-2xl border border-white/[0.14] bg-[#1C1D20]/95 px-3 py-2.5 shadow-2xl backdrop-blur-xl">
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-40 flex justify-center px-3 sm:px-4">
+          <div className="flex w-full max-w-lg items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-white/[0.14] bg-[#1C1D20]/95 px-2.5 py-2 sm:px-3 sm:py-2.5 shadow-2xl backdrop-blur-xl">
             <div className="flex min-w-0 items-center gap-2">
               {showFileExplorer && (
                 <button
@@ -792,6 +1097,18 @@ export function HomeView({
               </button>
               <button
                 type="button"
+                onClick={handleStartSelectedRepetitive}
+                disabled={selectedDecksOrdered.length === 0}
+                aria-label="Start repetitive set"
+                title="Start repetitive set"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-[#9EC5E5]/30 bg-[#9EC5E5]/15 px-2.5 sm:px-3 text-xs font-semibold text-[#DCEBF7] transition hover:bg-[#9EC5E5]/25 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Repeat size={13} />
+                <span className="sm:hidden">Rep</span>
+                <span className="hidden sm:inline">Repetitive</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleStartCombined}
                 disabled={selectedDecksOrdered.length === 0}
                 className="flex h-9 items-center gap-1.5 rounded-xl bg-[#F3F3F3] px-3.5 text-xs font-semibold text-[#121214] shadow-sm transition hover:bg-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
@@ -802,6 +1119,19 @@ export function HomeView({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Mobile Floating + Button (auto-hides during multi-select bar) */}
+      {!showFloatingSelectBar && (
+        <button
+          type="button"
+          onClick={isRepetitiveTab ? onOpenNewRepetitive : onOpenImport}
+          aria-label={isRepetitiveTab ? 'New repetitive set' : 'New deck'}
+          title={isRepetitiveTab ? 'New repetitive set' : 'New deck'}
+          className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-40 grid h-14 w-14 place-items-center rounded-full bg-[#F3F3F3] text-[#121214] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_10px_28px_rgba(0,0,0,0.55)] transition-transform duration-150 hover:bg-white active:scale-95 sm:hidden"
+        >
+          <Plus size={22} strokeWidth={2.5} />
+        </button>
       )}
     </div>
   );

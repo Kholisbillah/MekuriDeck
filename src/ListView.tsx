@@ -171,16 +171,16 @@ export function ListView({ deck, cards, onBack, onChangeMode }: ListViewProps) {
       <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#121214]/[0.98]">
         <div className="mx-auto max-w-4xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 sm:px-8 space-y-3">
           {/* Row 1: Navigation & Actions */}
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex items-center justify-between gap-2.5 sm:gap-3">
             <button
               onClick={onBack}
               aria-label="Back to decks"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+              className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
             >
               <ArrowLeft size={17} />
             </button>
 
-            <div className="min-w-0 flex-1 text-center px-1">
+            <div className="min-w-0 flex-1 text-left sm:text-center">
               <p className="truncate text-sm font-medium text-[#F3F3F3]">{deck.title}</p>
               <p className="mt-0.5 text-xs tabular-nums text-[#8E8E93]">
                 {searchQuery.trim()
@@ -189,7 +189,7 @@ export function ListView({ deck, cards, onBack, onChangeMode }: ListViewProps) {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="inline-flex h-9 sm:h-10 shrink-0 items-center rounded-xl border border-white/[0.11] bg-[#1C1D20] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
               <div ref={fontMenuRef} className="relative">
                 <button
                   type="button"
@@ -197,17 +197,17 @@ export function ListView({ deck, cards, onBack, onChangeMode }: ListViewProps) {
                   aria-label="Adjust font size"
                   aria-expanded={fontMenuOpen}
                   title={`Font size (${fontSize}px)`}
-                  className={`grid h-10 w-10 place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] active:scale-95 ${
+                  className={`grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-[10px] transition active:scale-95 ${
                     fontMenuOpen
-                      ? 'border-white/30 text-white'
-                      : 'border-white/[0.12] text-[#D5D5D8] hover:text-white'
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
                   <Type size={15} />
                 </button>
 
                 {fontMenuOpen && (
-                  <div className="absolute right-0 top-12 z-30 w-48 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 px-3.5 py-3 shadow-2xl backdrop-blur-xl">
+                  <div className="absolute right-0 top-11 z-30 w-48 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 px-3.5 py-3 shadow-2xl backdrop-blur-xl">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-[11px] font-medium text-[#8E8E93]">Font size</span>
                       <span className="text-[11px] tabular-nums text-[#D5D5D8]">{fontSize}px</span>
@@ -225,24 +225,33 @@ export function ListView({ deck, cards, onBack, onChangeMode }: ListViewProps) {
                   </div>
                 )}
               </div>
+
+              <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
+
               <button
                 type="button"
                 onClick={handleShuffle}
                 aria-label="Shuffle list"
                 title="Shuffle list"
-                className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+                className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
               >
                 <Shuffle size={15} />
               </button>
+
+              <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
+
               <button
                 type="button"
                 onClick={handleSwap}
                 aria-label="Swap left and right columns"
                 title="Swap columns"
-                className="grid h-10 w-10 place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+                className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-[10px] text-[#A1A1AA] transition hover:bg-white/[0.08] hover:text-white active:scale-95"
               >
                 <ArrowLeftRight size={15} />
               </button>
+
+              <span className="mx-0.5 h-4 w-px bg-white/[0.08]" aria-hidden />
+
               <div ref={modeMenuRef} className="relative">
                 <button
                   type="button"
@@ -253,17 +262,17 @@ export function ListView({ deck, cards, onBack, onChangeMode }: ListViewProps) {
                   aria-label="Switch study mode"
                   aria-expanded={modeMenuOpen}
                   title="Switch study mode"
-                  className={`grid h-10 w-10 place-items-center rounded-xl border bg-[#1C1D20] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] active:scale-95 ${
+                  className={`grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-[10px] transition active:scale-95 ${
                     modeMenuOpen
-                      ? 'border-white/30 text-white'
-                      : 'border-white/[0.12] text-[#D5D5D8] hover:text-white'
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
                   <List size={15} />
                 </button>
 
                 {modeMenuOpen && (
-                  <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                  <div className="absolute right-0 top-11 z-30 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
                     {MODE_OPTIONS.map(({ value, label, desc, icon: ModeIcon }) => {
                       const active = value === 'list';
                       return (

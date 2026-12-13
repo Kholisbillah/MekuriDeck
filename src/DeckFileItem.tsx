@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Check, Download, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { Check, Download, MoreVertical, Pencil, Repeat, Trash2 } from 'lucide-react';
 import type { Deck, SavedSession } from './types';
 
 export function DeckFileSvgDefs() {
@@ -115,6 +115,7 @@ interface DeckFileItemProps {
   onToggleMenu: (deckId: string) => void;
   onCloseMenu: () => void;
   onStudy: (deck: Deck) => void;
+  onStartRepetitive: (deck: Deck) => void;
   onExport: (deck: Deck) => void;
   onDelete: (deck: Deck) => void;
   onEdit: (deck: Deck) => void;
@@ -132,6 +133,7 @@ export const DeckFileItem = memo(function DeckFileItem({
   onToggleMenu,
   onCloseMenu,
   onStudy,
+  onStartRepetitive,
   onExport,
   onDelete,
   onEdit,
@@ -151,8 +153,20 @@ export const DeckFileItem = memo(function DeckFileItem({
     menuOpen && (
       <div
         data-folder-menu
-        className={`absolute ${posClass} z-40 w-40 overflow-hidden rounded-xl border border-white/10 bg-[#222327]/95 p-1 shadow-2xl backdrop-blur-xl`}
+        className={`absolute ${posClass} z-40 w-44 overflow-hidden rounded-xl border border-white/10 bg-[#222327]/95 p-1 shadow-2xl backdrop-blur-xl`}
       >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onStartRepetitive(deck);
+            onCloseMenu();
+          }}
+          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#E2E2E6] hover:bg-white/[.08]"
+        >
+          <Repeat size={13} className="text-[#9EC5E5]" /> Start repetitive
+        </button>
+        <div className="my-1 border-t border-white/[.07]" />
         <button
           type="button"
           onClick={(e) => {

@@ -24,6 +24,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { CardMode, Deck, StudyCard } from './types';
+import { getScaledFontSize, renderCardText } from './cardText';
 
 export type Answer = 'got' | 'missed';
 type TextAlign = 'left' | 'center' | 'right';
@@ -61,57 +62,6 @@ function loadFontSize(key: string, fallback: number): number {
     // ignore storage errors
   }
   return fallback;
-}
-
-const CJK_RE = /[\u3000-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
-
-function getVisualWeight(text: string): number {
-  let weight = 0;
-  for (const ch of text) {
-    weight += CJK_RE.test(ch) ? 1.75 : 1;
-  }
-  return weight;
-}
-
-function getScaledFontSize(
-  text: string,
-  baseSize: number,
-  role: 'front' | 'back',
-  isRevealMode = false,
-): number {
-  const lines = text.split('\n');
-  const totalWeight = getVisualWeight(text);
-  const extraLines = Math.max(0, lines.length - (role === 'front' ? 2 : 3));
-  const effectiveWeight = totalWeight + extraLines * (role === 'front' ? 14 : 18);
-
-  // Comfort thresholds before scaling starts (smaller slightly in single-side reveal since front & back share height)
-  const threshold = role === 'front' ? (isRevealMode ? 14 : 16) : isRevealMode ? 34 : 42;
-  const minSize = role === 'front' ? (isRevealMode ? 17 : 18) : isRevealMode ? 15 : 16;
-
-  if (effectiveWeight <= threshold) return baseSize;
-
-  // Square-root curve matches 2D card area (fontSize²), keeping long text readable and never tiny
-  const scale = Math.sqrt(threshold / effectiveWeight);
-  return Math.max(minSize, Math.min(baseSize, Math.round(baseSize * scale)));
-}
-
-function renderCardText(text: string) {
-  const parts = text.split(/(（[^）]+）|\([^)]+\))/g);
-  if (parts.length === 1) return text;
-  return parts.map((part, idx) => {
-    if (!part) return null;
-    const isParen =
-      (part.startsWith('（') && part.endsWith('）')) ||
-      (part.startsWith('(') && part.endsWith(')'));
-    if (isParen) {
-      return (
-        <span key={idx} className="inline-block max-w-full align-baseline">
-          {part}
-        </span>
-      );
-    }
-    return part;
-  });
 }
 
 interface StudyViewProps {
@@ -180,7 +130,16 @@ export function StudyView({
   const [textAlign, setTextAlign] = useState<TextAlign>(loadTextAlign);
   const [frontFontSize, setFrontFontSize] = useState<number>(() => loadFontSize(FRONT_FONT_SIZE_KEY, 36));
   const [backFontSize, setBackFontSize] = useState<number>(() => loadFontSize(BACK_FONT_SIZE_KEY, 24));
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 390,
+  );
   const [isAutoPlay, setIsAutoPlay] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [autoPlaySpeed, setAutoPlaySpeed] = useState<number>(loadAutoPlaySpeed);
   const [autoAdvancing, setAutoAdvancing] = useState(false);
 
@@ -515,16 +474,16 @@ export function StudyView({
     <div className="app-grid h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none flex flex-col px-4 pt-[calc(env(safe-area-inset-top)+1rem)] text-[#F3F3F3] sm:px-8">
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col min-h-0">
         {/* Header with liquid-glass buttons */}
-        <header className="flex items-center justify-between gap-4">
+        <header className="flex items-center justify-between gap-2.5 sm:gap-4">
           <button
             onClick={onBack}
             aria-label="Back to decks"
-            className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
+            className="grid h-10 w-10 sm:h-11 sm:w-11 min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl border border-white/[0.12] bg-[#1C1D20] text-[#D5D5D8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white active:scale-95"
           >
             <ArrowLeft size={18} />
           </button>
 
-          <div className="min-w-0 text-center">
+          <div className="min-w-0 flex-1 text-left sm:text-center">
             <p className="truncate text-sm font-medium text-[#F3F3F3]">{deck?.title}</p>
             <p className="mt-0.5 text-xs tabular-nums text-[#8E8E93]">
               {index + 1} / {total}
@@ -620,8 +579,8 @@ export function StudyView({
             {[...windowCards].reverse().map((item, revIdx) => {
               const stackOffset = windowCards.length - 1 - revIdx;
               const isRevealMode = cardMode === 'reveal';
-              const frontSize = getScaledFontSize(item.front, frontFontSize, 'front', isRevealMode);
-              const backSize = getScaledFontSize(item.back, backFontSize, 'back', isRevealMode);
+              const frontSize = getScaledFontSize(item.front, frontFontSize, 'front', isRevealMode, viewportWidth);
+              const backSize = getScaledFontSize(item.back, backFontSize, 'back', isRevealMode, viewportWidth);
 
               if (stackOffset === 2) {
                 return (
@@ -703,9 +662,9 @@ export function StudyView({
                             style={{
                               fontSize: `${frontSize}px`,
                               wordBreak: 'keep-all',
-                              overflowWrap: 'anywhere',
+                              overflowWrap: 'break-word',
                             }}
-                            className="animate-card-text-fade-in max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
+                            className="animate-card-text-fade-in w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
                           >
                             {renderCardText(item.front)}
                           </p>
@@ -723,10 +682,10 @@ export function StudyView({
                               style={{
                                 fontSize: `${backSize}px`,
                                 wordBreak: 'keep-all',
-                                overflowWrap: 'anywhere',
+                                overflowWrap: 'break-word',
                               }}
                               aria-hidden={!flipped}
-                              className={`max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                              className={`w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA] transition-[opacity,filter,transform] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 flipped
                                   ? 'opacity-100 blur-0 translate-y-0 scale-100'
                                   : 'opacity-0 blur-[6px] translate-y-1.5 scale-[0.98] pointer-events-none'
@@ -767,9 +726,9 @@ export function StudyView({
                               style={{
                                 fontSize: `${frontSize}px`,
                                 wordBreak: 'keep-all',
-                                overflowWrap: 'anywhere',
+                                overflowWrap: 'break-word',
                               }}
-                              className="animate-card-text-fade-in max-w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
+                              className="animate-card-text-fade-in w-full whitespace-pre-wrap font-medium leading-[1.3] tracking-[-.03em] text-[#F3F3F3]"
                             >
                               {renderCardText(item.front)}
                             </p>
@@ -795,9 +754,9 @@ export function StudyView({
                               style={{
                                 fontSize: `${backSize}px`,
                                 wordBreak: 'keep-all',
-                                overflowWrap: 'anywhere',
+                                overflowWrap: 'break-word',
                               }}
-                              className="max-w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA]"
+                              className="w-full whitespace-pre-wrap leading-[1.45] tracking-[-.02em] text-[#EAEAEA]"
                             >
                               {renderCardText(item.back)}
                             </p>

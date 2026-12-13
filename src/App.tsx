@@ -6,23 +6,120 @@ import type { Answer } from './StudyView';
 import type { Summary } from './SummaryView';
 import sound from './sound';
 import { completeStudySession, getStreakState, recordStudyReview, type StreakState } from './streak';
-import type { Accent, CardMode, Deck, Flashcard, SavedSession, StudyCard } from './types';
+import {
+  applyRepetitiveRating,
+  buildRepetitiveBatch,
+  DEFAULT_BATCH_SIZE,
+  loadRepetitiveSets,
+  saveRepetitiveSets,
+} from './repetitive';
+import type {
+  Accent,
+  CardMode,
+  Deck,
+  Flashcard,
+  RepetitiveRating,
+  RepetitiveSet,
+  SavedSession,
+  SessionCardRef,
+  SessionHistoryItem,
+  StudyCard,
+} from './types';
 
 const DeckModal = lazy(() => import('./DeckModal').then((m) => ({ default: m.DeckModal })));
+const HistoryModal = lazy(() => import('./HistoryModal').then((m) => ({ default: m.HistoryModal })));
+const RepetitiveModal = lazy(() => import('./RepetitiveModal').then((m) => ({ default: m.RepetitiveModal })));
+const RepetitiveStudyView = lazy(() => import('./RepetitiveStudyView').then((m) => ({ default: m.RepetitiveStudyView })));
 const StudyView = lazy(() => import('./StudyView').then((m) => ({ default: m.StudyView })));
 const ListView = lazy(() => import('./ListView').then((m) => ({ default: m.ListView })));
 const SummaryView = lazy(() => import('./SummaryView').then((m) => ({ default: m.SummaryView })));
 
-type View = 'home' | 'study' | 'summary' | 'list';
-type Modal = 'new' | 'edit' | 'card' | null;
+type View = 'home' | 'study' | 'summary' | 'list' | 'repetitive';
+type Modal = 'new' | 'edit' | 'card' | 'history' | 'repetitive' | null;
 
 const STORAGE_KEY = 'kado-flashcards-decks';
 const DELETED_BUNDLED_KEY = 'kado-deleted-bundled-decks';
 const SESSIONS_STORAGE_KEY = 'kado-deck-sessions';
+const HISTORY_STORAGE_KEY = 'kado-session-history';
+const MAX_HISTORY_ITEMS = 8;
 const ACTIVE_DECK_KEY = 'kado-active-deck-id';
 const COMBINED_DECK_ID = 'combined-session';
 const LAST_OPENED_KEY = 'kado-deck-last-opened';
 const CARD_MODE_KEY = 'kado-card-mode';
+
+function loadHistory(): SessionHistoryItem[] {
+  try {
+    const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed)
+      ? (parsed as SessionHistoryItem[]).slice(0, MAX_HISTORY_ITEMS)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function buildCardRefs(deck: Deck, cards: StudyCard[]): SessionCardRef[] {
+  return cards.map((card) => ({
+    deckId: card.sourceDeckId ?? deck.id,
+    cardIndex: card.sourceCardIndex ?? card.originalIndex,
+  }));
+}
+
+function buildPositionalAnswers(
+  cards: StudyCard[],
+  answers: Record<number, Answer>,
+): Record<number, Answer> {
+  const result: Record<number, Answer> = {};
+  cards.forEach((card, pos) => {
+    const ans = answers[card.originalIndex];
+    if (ans === 'got' || ans === 'missed') result[pos] = ans;
+  });
+  return result;
+}
+
+function hydrateHistoryItem(
+  item: SessionHistoryItem,
+  allDecks: Deck[],
+): { deck: Deck; cards: StudyCard[]; index: number; answers: Record<number, Answer> } | null {
+  const deckMap = new Map(allDecks.map((d) => [d.id, d]));
+  const cards: StudyCard[] = [];
+  const answers: Record<number, Answer> = {};
+
+  item.cardRefs.forEach((ref, pos) => {
+    const sourceDeck = deckMap.get(ref.deckId);
+    const sourceCard = sourceDeck?.cards[ref.cardIndex];
+    if (!sourceCard) return;
+    const originalIndex = item.isCombined ? cards.length : ref.cardIndex;
+    cards.push({
+      front: sourceCard.front,
+      back: sourceCard.back,
+      originalIndex,
+      sourceDeckId: ref.deckId,
+      sourceCardIndex: ref.cardIndex,
+    });
+    const ans = item.answers?.[pos];
+    if (ans === 'got' || ans === 'missed') {
+      answers[originalIndex] = ans;
+    }
+  });
+
+  if (!cards.length) return null;
+
+  const realDeck = !item.isCombined ? deckMap.get(item.deckId) : undefined;
+  const deck: Deck = realDeck ?? {
+    id: COMBINED_DECK_ID,
+    title: item.title,
+    category: item.category,
+    accent: item.accent,
+    sticker: 'folder',
+    cards: cards.map((c) => ({ front: c.front, back: c.back })),
+  };
+
+  const safeIndex = Math.max(0, Math.min(item.studyIndex ?? 0, cards.length - 1));
+  return { deck, cards, index: safeIndex, answers };
+}
 
 function loadCardMode(): CardMode {
   try {
@@ -223,6 +320,15 @@ function parseDeck(input: unknown): Omit<Deck, 'id'> | null {
 function App() {
   const [decks, setDecks] = useState<Deck[]>(loadDecks);
   const [sessions, setSessions] = useState<Record<string, SavedSession>>(loadSessions);
+  const [history, setHistory] = useState<SessionHistoryItem[]>(loadHistory);
+  const [repetitiveSets, setRepetitiveSets] = useState<RepetitiveSet[]>(loadRepetitiveSets);
+  const [homeTab, setHomeTab] = useState<'decks' | 'repetitive'>('decks');
+  const [activeRepSetId, setActiveRepSetId] = useState<string | null>(null);
+  const [activeRepBatch, setActiveRepBatch] = useState<{
+    cards: StudyCard[];
+    effectiveRound: number;
+    sessionNonce: number;
+  } | null>(null);
   const [lastOpenedMap, setLastOpenedMap] = useState<Record<string, number>>(loadLastOpened);
   const [view, setView] = useState<View>('home');
   const [modal, setModal] = useState<Modal>(null);
@@ -250,6 +356,7 @@ function App() {
   const [streak, setStreak] = useState<StreakState>(() => getStreakState());
   const sessionStartRef = useRef<number>(Date.now());
   const navTimerRef = useRef<number | null>(null);
+  const activeHistoryIdRef = useRef<string | null>(null);
 
   useEffect(() => () => {
     if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
@@ -288,6 +395,18 @@ function App() {
     }
   }, [lastOpenedMap]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, MAX_HISTORY_ITEMS)));
+    } catch {
+      // ignore storage errors
+    }
+  }, [history]);
+
+  useEffect(() => {
+    saveRepetitiveSets(repetitiveSets);
+  }, [repetitiveSets]);
+
   const clearDeckSession = (deckId: string) => {
     setSessions((current) => {
       if (!(deckId in current)) return current;
@@ -305,12 +424,19 @@ function App() {
 
   const startStudy = useCallback((
     deck: Deck,
-    cards = deck.cards.map((card, originalIndex) => ({ ...card, originalIndex })),
+    cards: StudyCard[] = deck.cards.map((card, originalIndex) => ({
+      ...card,
+      originalIndex,
+      sourceDeckId: deck.id,
+      sourceCardIndex: originalIndex,
+    })),
     initialIndex = 0,
     initialAnswers: Record<number, Answer> = {},
+    historyId?: string,
   ) => {
     const now = Date.now();
     sessionStartRef.current = now;
+    activeHistoryIdRef.current = historyId ?? makeId();
     if (deck.id !== COMBINED_DECK_ID) {
       setLastOpenedMap((current) => ({ ...current, [deck.id]: now }));
     }
@@ -353,8 +479,19 @@ function App() {
       openDeck(chosenDecks[0]);
       return;
     }
-    const combinedCards = chosenDecks.flatMap((d) => d.cards);
-    if (!combinedCards.length) return;
+    const combinedStudyCards: StudyCard[] = [];
+    for (const d of chosenDecks) {
+      d.cards.forEach((card, cardIdx) => {
+        combinedStudyCards.push({
+          front: card.front,
+          back: card.back,
+          originalIndex: combinedStudyCards.length,
+          sourceDeckId: d.id,
+          sourceCardIndex: cardIdx,
+        });
+      });
+    }
+    if (!combinedStudyCards.length) return;
     const uniqueCategories = Array.from(new Set(chosenDecks.map((d) => d.category).filter(Boolean)));
     const title =
       chosenDecks.length === 2
@@ -366,7 +503,7 @@ function App() {
       category: uniqueCategories.length === 1 ? uniqueCategories[0] : 'Combined',
       accent: chosenDecks[0].accent,
       sticker: chosenDecks[0].sticker,
-      cards: combinedCards,
+      cards: combinedStudyCards.map((c) => ({ front: c.front, back: c.back })),
     };
     if (cardMode === 'list') {
       setSelectedDeck(virtualDeck);
@@ -375,7 +512,7 @@ function App() {
       setView('list');
       return;
     }
-    startStudy(virtualDeck);
+    startStudy(virtualDeck, combinedStudyCards);
   }, [cardMode, openDeck, startStudy]);
 
   // Auto-resume active study session if PWA was closed/killed mid-session
@@ -399,21 +536,53 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persist per-deck session progress whenever card order, index, or answers change
+  // Persist per-deck session progress & Session History (max 8) whenever active session changes
   useEffect(() => {
-    if (view !== 'study' || !selectedDeck || !studyCards.length || selectedDeck.id === COMBINED_DECK_ID) return;
-    if (hasMeaningfulProgress(selectedDeck, studyCards, studyIndex, answers)) {
-      setSessions((current) => ({
-        ...current,
-        [selectedDeck.id]: {
-          cardOrder: studyCards.map((card) => card.originalIndex),
-          studyIndex,
-          answers,
-          updatedAt: Date.now(),
-        },
-      }));
-    } else {
-      clearDeckSession(selectedDeck.id);
+    if (view !== 'study' || !selectedDeck || !studyCards.length) return;
+    const isCombined = selectedDeck.id === COMBINED_DECK_ID;
+    const isSubset = studyCards.length < selectedDeck.cards.length;
+    const meaningful = hasMeaningfulProgress(selectedDeck, studyCards, studyIndex, answers);
+
+    if (!isCombined) {
+      if (meaningful) {
+        setSessions((current) => ({
+          ...current,
+          [selectedDeck.id]: {
+            cardOrder: studyCards.map((card) => card.originalIndex),
+            studyIndex,
+            answers,
+            updatedAt: Date.now(),
+          },
+        }));
+      } else {
+        clearDeckSession(selectedDeck.id);
+      }
+    }
+
+    // Record in Session History immediately for combined/subset sessions, or once progress starts
+    if (isCombined || isSubset || meaningful) {
+      const historyId = activeHistoryIdRef.current ?? makeId();
+      activeHistoryIdRef.current = historyId;
+      const posAnswers = buildPositionalAnswers(studyCards, answers);
+      const gotCount = Object.values(posAnswers).filter((v) => v === 'got').length;
+      const missedCount = Object.values(posAnswers).filter((v) => v === 'missed').length;
+      const entry: SessionHistoryItem = {
+        id: historyId,
+        deckId: selectedDeck.id,
+        title: selectedDeck.title,
+        category: selectedDeck.category,
+        accent: selectedDeck.accent,
+        isCombined,
+        isSubset,
+        status: 'in_progress',
+        cardRefs: buildCardRefs(selectedDeck, studyCards),
+        studyIndex,
+        answers: posAnswers,
+        gotCount,
+        missedCount,
+        updatedAt: Date.now(),
+      };
+      setHistory((current) => [entry, ...current.filter((h) => h.id !== historyId)].slice(0, MAX_HISTORY_ITEMS));
     }
   }, [view, selectedDeck, studyCards, studyIndex, answers]);
 
@@ -498,6 +667,24 @@ function App() {
       // Any skipped (unanswered) card is treated as missed and included in missedCards for review
       const missedCards = studyCards.filter((card) => nextAnswers[card.originalIndex] !== 'got');
       const gotCount = studyCards.length - missedCards.length;
+      const historyId = activeHistoryIdRef.current ?? makeId();
+      const completedEntry: SessionHistoryItem = {
+        id: historyId,
+        deckId: selectedDeck.id,
+        title: selectedDeck.title,
+        category: selectedDeck.category,
+        accent: selectedDeck.accent,
+        isCombined: selectedDeck.id === COMBINED_DECK_ID,
+        isSubset: studyCards.length < selectedDeck.cards.length,
+        status: 'completed',
+        cardRefs: buildCardRefs(selectedDeck, studyCards),
+        studyIndex: studyCards.length - 1,
+        answers: buildPositionalAnswers(studyCards, nextAnswers),
+        gotCount,
+        missedCount: missedCards.length,
+        updatedAt: Date.now(),
+      };
+      setHistory((current) => [completedEntry, ...current.filter((h) => h.id !== historyId)].slice(0, MAX_HISTORY_ITEMS));
       setStreak(completeStudySession());
       window.setTimeout(() => sound.playComplete(), 120);
       setSummary({
@@ -656,6 +843,216 @@ function App() {
     }
   }, [handleChangeCardMode, selectedDeck, studyCards, view, listCards, openFlashcardDeck]);
 
+  const handleResumeHistory = useCallback((item: SessionHistoryItem) => {
+    const hydrated = hydrateHistoryItem(item, decks);
+    if (!hydrated) return;
+    setModal(null);
+    startStudy(hydrated.deck, hydrated.cards, hydrated.index, hydrated.answers, item.id);
+  }, [decks, startStudy]);
+
+  const handleReviewHistoryMissed = useCallback((item: SessionHistoryItem) => {
+    const hydrated = hydrateHistoryItem(item, decks);
+    if (!hydrated) return;
+    const missedCards = hydrated.cards.filter((card) => hydrated.answers[card.originalIndex] !== 'got');
+    if (!missedCards.length) return;
+    setModal(null);
+    startStudy(hydrated.deck, missedCards);
+  }, [decks, startStudy]);
+
+  const handleRestartHistory = useCallback((item: SessionHistoryItem) => {
+    const hydrated = hydrateHistoryItem(item, decks);
+    if (!hydrated) return;
+    setModal(null);
+    startStudy(hydrated.deck, hydrated.cards);
+  }, [decks, startStudy]);
+
+  const handleDeleteHistory = useCallback((id: string) => {
+    setHistory((current) => current.filter((item) => item.id !== id));
+  }, []);
+
+  const handleClearHistory = useCallback(() => {
+    setHistory([]);
+  }, []);
+
+  const hasInProgressHistory = useMemo(
+    () => history.some((item) => item.status === 'in_progress'),
+    [history],
+  );
+
+  const activeRepSet = useMemo(
+    () => (activeRepSetId ? repetitiveSets.find((s) => s.id === activeRepSetId) ?? null : null),
+    [activeRepSetId, repetitiveSets],
+  );
+
+  const handleStartRepetitiveSet = useCallback(
+    (set: RepetitiveSet) => {
+      const batch = buildRepetitiveBatch(set, decks);
+      if (batch.cards.length === 0) return;
+      setActiveRepSetId(set.id);
+      setActiveRepBatch({
+        cards: batch.cards,
+        effectiveRound: batch.effectiveRound,
+        sessionNonce: Date.now(),
+      });
+      saveActiveDeckId(null);
+      setView('repetitive');
+    },
+    [decks],
+  );
+
+  const handleCreateRepetitiveSet = useCallback(
+    (title: string, deckIds: string[], batchSize: number) => {
+      if (deckIds.length === 0) return;
+      const now = Date.now();
+      const newSet: RepetitiveSet = {
+        id: makeId(),
+        title: title.trim() || 'Repetitive Set',
+        deckIds,
+        batchSize,
+        currentRound: 1,
+        cardStates: {},
+        createdAt: now,
+        updatedAt: now,
+      };
+      setRepetitiveSets((current) => [newSet, ...current]);
+      setModal(null);
+      setHomeTab('repetitive');
+      const batch = buildRepetitiveBatch(newSet, decks);
+      if (batch.cards.length > 0) {
+        setActiveRepSetId(newSet.id);
+        setActiveRepBatch({
+          cards: batch.cards,
+          effectiveRound: batch.effectiveRound,
+          sessionNonce: now,
+        });
+        saveActiveDeckId(null);
+        setView('repetitive');
+      }
+    },
+    [decks],
+  );
+
+  const handleStartRepetitiveFromDecks = useCallback(
+    (chosenDecks: Deck[], customTitle?: string) => {
+      if (chosenDecks.length === 0) return;
+      const defaultTitle =
+        customTitle?.trim() ||
+        (chosenDecks.length === 1
+          ? chosenDecks[0].title
+          : chosenDecks.length === 2
+            ? `${chosenDecks[0].title} & ${chosenDecks[1].title}`
+            : `${chosenDecks[0].title} + ${chosenDecks.length - 1} more`);
+      handleCreateRepetitiveSet(
+        defaultTitle,
+        chosenDecks.map((d) => d.id),
+        DEFAULT_BATCH_SIZE,
+      );
+    },
+    [handleCreateRepetitiveSet],
+  );
+
+  const handleRateRepetitiveCard = useCallback(
+    (
+      deckId: string,
+      cardIndex: number,
+      rating: RepetitiveRating,
+      effectiveRound: number,
+      lapsedInSession: boolean,
+    ) => {
+      if (!activeRepSetId) return;
+      if (rating === 'again') sound.playMissed();
+      else sound.playGot();
+      setStreak(recordStudyReview());
+      setRepetitiveSets((current) =>
+        current.map((s) =>
+          s.id === activeRepSetId
+            ? applyRepetitiveRating(s, deckId, cardIndex, rating, effectiveRound, lapsedInSession)
+            : s,
+        ),
+      );
+    },
+    [activeRepSetId],
+  );
+
+  const handleCompleteRepetitiveRound = useCallback(
+    (completedRound: number) => {
+      if (!activeRepSetId) return;
+      setRepetitiveSets((current) =>
+        current.map((s) =>
+          s.id === activeRepSetId
+            ? { ...s, currentRound: completedRound + 1, updatedAt: Date.now() }
+            : s,
+        ),
+      );
+      setStreak(completeStudySession());
+      window.setTimeout(() => sound.playComplete(), 120);
+    },
+    [activeRepSetId],
+  );
+
+  const handleStartNextRepetitiveRound = useCallback(() => {
+    if (!activeRepSetId) return;
+    const target = repetitiveSets.find((s) => s.id === activeRepSetId);
+    if (!target) return;
+    const batch = buildRepetitiveBatch(target, decks);
+    if (batch.cards.length === 0) {
+      setView('home');
+      return;
+    }
+    setActiveRepBatch({
+      cards: batch.cards,
+      effectiveRound: batch.effectiveRound,
+      sessionNonce: Date.now(),
+    });
+  }, [activeRepSetId, repetitiveSets, decks]);
+
+  const handleUpdateRepBatchSize = useCallback((setId: string, batchSize: number) => {
+    setRepetitiveSets((current) =>
+      current.map((s) => (s.id === setId ? { ...s, batchSize, updatedAt: Date.now() } : s)),
+    );
+  }, []);
+
+  const handleResetRepSet = useCallback((setId: string) => {
+    if (!window.confirm('Reset all round progress for this repetitive set?')) return;
+    setRepetitiveSets((current) =>
+      current.map((s) =>
+        s.id === setId ? { ...s, currentRound: 1, cardStates: {}, updatedAt: Date.now() } : s,
+      ),
+    );
+  }, []);
+
+  const handleDeleteRepSet = useCallback((setId: string) => {
+    if (!window.confirm('Delete this repetitive set?')) return;
+    setRepetitiveSets((current) => current.filter((s) => s.id !== setId));
+    setActiveRepSetId((current) => (current === setId ? null : current));
+  }, []);
+
+  if (view === 'repetitive' && activeRepSet && activeRepBatch) {
+    return (
+      <Suspense fallback={<div className="app-grid min-h-[100dvh]" />}>
+        <RepetitiveStudyView
+          key={`${activeRepSet.id}-${activeRepBatch.sessionNonce}`}
+          set={activeRepSet}
+          decks={decks}
+          initialCards={activeRepBatch.cards}
+          effectiveRound={activeRepBatch.effectiveRound}
+          cardMode={flashcardMode}
+          soundMuted={soundMuted}
+          onToggleSound={toggleSound}
+          onChangeCardMode={(mode) => handleChangeCardMode(mode)}
+          onRateCard={handleRateRepetitiveCard}
+          onCompleteRound={handleCompleteRepetitiveRound}
+          onStartNextRound={handleStartNextRepetitiveRound}
+          onBack={() => {
+            setHomeTab('repetitive');
+            setView('home');
+          }}
+          onFlipSound={() => sound.playFlip()}
+        />
+      </Suspense>
+    );
+  }
+
   if (view === 'list' && selectedDeck) {
     const listKey = `${selectedDeck.id}-${listCards ? listCards.map((c) => c.originalIndex).join(',') : 'all'}`;
     return (
@@ -759,12 +1156,23 @@ function App() {
         streak={streak}
         soundMuted={soundMuted}
         cardMode={cardMode}
+        hasInProgressHistory={hasInProgressHistory}
+        homeTab={homeTab}
+        repetitiveSets={repetitiveSets}
+        onChangeHomeTab={setHomeTab}
         onSelectCategory={setCategory}
         onToggleSound={toggleSound}
         onChangeCardMode={handleChangeCardMode}
+        onOpenHistory={() => setModal('history')}
         onOpenImport={() => setModal('new')}
+        onOpenNewRepetitive={() => setModal('repetitive')}
         onStudyDeck={openDeck}
         onStudyCombined={startCombinedSession}
+        onStartRepetitiveSet={handleStartRepetitiveSet}
+        onStartRepetitiveDecks={handleStartRepetitiveFromDecks}
+        onUpdateRepBatchSize={handleUpdateRepBatchSize}
+        onResetRepSet={handleResetRepSet}
+        onDeleteRepSet={handleDeleteRepSet}
         onExportDeck={exportDeck}
         onDeleteDeck={deleteDeck}
         onEditDeck={handleEditDeck}
@@ -792,6 +1200,28 @@ function App() {
               }
               closeModal();
             }}
+            onClose={closeModal}
+          />
+        </Suspense>
+      )}
+      {modal === 'history' && (
+        <Suspense fallback={null}>
+          <HistoryModal
+            items={history}
+            onResume={handleResumeHistory}
+            onReviewMissed={handleReviewHistoryMissed}
+            onRestart={handleRestartHistory}
+            onDelete={handleDeleteHistory}
+            onClearAll={handleClearHistory}
+            onClose={closeModal}
+          />
+        </Suspense>
+      )}
+      {modal === 'repetitive' && (
+        <Suspense fallback={null}>
+          <RepetitiveModal
+            decks={decks}
+            onCreate={handleCreateRepetitiveSet}
             onClose={closeModal}
           />
         </Suspense>
