@@ -141,7 +141,7 @@ export function SyncModal({
             <div>
               {/* Account Identity directly on surface */}
               <div className="flex items-center gap-3.5 px-5 py-5">
-                {user.photoURL ? (
+                {user.photoURL && user.photoURL.startsWith('https://') ? (
                   <img
                     src={user.photoURL}
                     alt=""

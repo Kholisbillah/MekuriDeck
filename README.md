@@ -80,8 +80,30 @@ MekuriDeck works fully offline out of the box without any backend. To enable cro
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/sync/{docId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    match /users/{userId}/sync/main {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.v == 1
+        && request.resource.data.updatedAt is number
+        && request.resource.data.repetitiveSets is list
+        && request.resource.data.repetitiveSets.size() <= 100
+        && request.resource.data.deltaDecks is list
+        && request.resource.data.deltaDecks.size() <= 300
+        && request.resource.data.history is list
+        && request.resource.data.history.size() <= 8
+        && request.resource.data.keys().hasOnly([
+          'v',
+          'updatedAt',
+          'repetitiveSets',
+          'deletedRepSetIds',
+          'deltaDecks',
+          'deletedDeckIds',
+          'sessions',
+          'history',
+          'streak'
+        ]);
+      allow delete: if false;
     }
   }
 }

@@ -16,9 +16,11 @@ import {
 import {
   AUTH_HINT_KEY,
   loadLastSyncedAt,
+  loadLastSyncUid,
   loadSyncTombstones,
   mergeSyncPayloads,
   saveLastSyncedAt,
+  saveLastSyncUid,
   saveSyncTombstones,
   type SyncPayload,
   type SyncStatus,
@@ -350,20 +352,36 @@ function isAccent(value: unknown): value is Accent {
   return typeof value === 'string' && accentOptions.includes(value as Accent);
 }
 
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+const MAX_CARDS_PER_DECK = 2000;
+const MAX_CARD_TEXT_LEN = 4000;
+
 function parseDeck(input: unknown): Omit<Deck, 'id'> | null {
   const source = Array.isArray(input) ? { title: 'Imported deck', cards: input } : input;
   if (!source || typeof source !== 'object') return null;
   const record = source as Record<string, unknown>;
   if (!Array.isArray(record.cards)) return null;
-  const cards = record.cards.filter((card): card is Record<string, unknown> => Boolean(card) && typeof card === 'object')
+  const cards = record.cards
+    .slice(0, MAX_CARDS_PER_DECK)
+    .filter((card): card is Record<string, unknown> => Boolean(card) && typeof card === 'object')
     .filter((card) => typeof card.front === 'string' && typeof card.back === 'string')
-    .map((card) => ({ front: card.front as string, back: card.back as string }));
+    .map((card) => ({
+      front: (card.front as string).slice(0, MAX_CARD_TEXT_LEN),
+      back: (card.back as string).slice(0, MAX_CARD_TEXT_LEN),
+    }))
+    .filter((card) => card.front.trim() && card.back.trim());
   if (!cards.length) return null;
   return {
-    title: typeof record.title === 'string' && record.title.trim() ? record.title.trim() : 'Imported deck',
-    category: typeof record.category === 'string' && record.category.trim() ? record.category.trim() : 'Imported',
+    title:
+      typeof record.title === 'string' && record.title.trim()
+        ? record.title.trim().slice(0, 160)
+        : 'Imported deck',
+    category:
+      typeof record.category === 'string' && record.category.trim()
+        ? record.category.trim().slice(0, 80)
+        : 'Imported',
     accent: isAccent(record.accent) ? record.accent : 'ice',
-    sticker: typeof record.sticker === 'string' ? record.sticker : 'folder',
+    sticker: typeof record.sticker === 'string' ? record.sticker.slice(0, 32) : 'folder',
     cards,
   };
 }
@@ -834,6 +852,10 @@ function App() {
 
   const handleImport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (importText.length > MAX_IMPORT_BYTES) {
+      setImportError('JSON is too large (maximum 2 MB per deck).');
+      return;
+    }
     try {
       const parsed: unknown = JSON.parse(importText);
       const deck = parseDeck(parsed);
@@ -851,6 +873,12 @@ function App() {
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportError('File is too large (maximum 2 MB per deck).');
+      event.target.value = '';
+      return;
+    }
+    setImportError('');
     const reader = new FileReader();
     reader.onload = () => setImportText(typeof reader.result === 'string' ? reader.result : '');
     reader.readAsText(file);
@@ -1190,13 +1218,34 @@ function App() {
       setSyncError('');
       try {
         const fb = await loadFirebase();
-        const localPayload = buildLocalSyncPayload();
         const remotePayload = await fb.pullUserSyncDoc(uid);
-        const merged = remotePayload
-          ? mergeSyncPayloads(localPayload, remotePayload)
-          : localPayload;
+        const prevUid = loadLastSyncUid();
+        const isAccountSwitch = Boolean(prevUid && prevUid !== uid);
+
+        let shouldReplaceLocal = false;
+        if (isAccountSwitch) {
+          shouldReplaceLocal = window.confirm(
+            'This browser still has local study data from another account. Replace local data with this account instead of merging them?',
+          );
+        }
+
+        const emptyPayload: SyncPayload = {
+          v: 1,
+          updatedAt: Date.now(),
+          repetitiveSets: [],
+          deletedRepSetIds: {},
+          deltaDecks: [],
+          deletedDeckIds: {},
+          sessions: {},
+          history: [],
+          streak: { streak: 0, lastActiveDate: null, reviewDate: null, reviews: 0 },
+        };
+
+        const baseLocal = shouldReplaceLocal ? emptyPayload : buildLocalSyncPayload();
+        const merged = remotePayload ? mergeSyncPayloads(baseLocal, remotePayload) : baseLocal;
         applyMergedSyncPayload(merged);
         await fb.pushUserSyncDoc(uid, merged);
+        saveLastSyncUid(uid);
         const now = Date.now();
         setLastSyncedAt(now);
         saveLastSyncedAt(now);

@@ -13,7 +13,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, getFirestore, setDoc, type Firestore } from 'firebase/firestore';
-import type { SyncPayload, SyncUser } from './sync';
+import { sanitizeSyncPayload, type SyncPayload, type SyncUser } from './sync';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -144,9 +144,7 @@ export async function pullUserSyncDoc(uid: string): Promise<SyncPayload | null> 
   const ref = doc(db, 'users', uid, 'sync', 'main');
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
-  const data = snap.data();
-  if (!data || typeof data !== 'object') return null;
-  return data as SyncPayload;
+  return sanitizeSyncPayload(snap.data());
 }
 
 export async function pushUserSyncDoc(uid: string, payload: SyncPayload): Promise<void> {
