@@ -36,7 +36,7 @@
 | Key | Action |
 | :--- | :--- |
 | `Space` | Flip card / reveal answer |
-| `1` / `2` / `3` / `4` | Rate **Again** / **Hard** / **Good** / **Easy** |
+| `←` / `↑` / `↓` / `→` | Rate **Again** / **Hard** / **Good** / **Easy** *(press once to select, twice to confirm; customizable in-session)* |
 
 ---
 

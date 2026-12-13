@@ -21,6 +21,79 @@ type TextAlign = 'left' | 'center' | 'right';
 const TEXT_ALIGN_KEY = 'kado-text-align';
 const FRONT_FONT_SIZE_KEY = 'kado-front-font-size';
 const BACK_FONT_SIZE_KEY = 'kado-back-font-size';
+const REP_SHORTCUTS_KEY = 'kado-rep-shortcuts';
+
+type RepShortcutMap = Record<RepetitiveRating, string>;
+
+const DEFAULT_REP_SHORTCUTS: RepShortcutMap = {
+  again: 'ArrowLeft',
+  hard: 'ArrowUp',
+  good: 'ArrowDown',
+  easy: 'ArrowRight',
+};
+
+const IGNORED_BIND_KEYS = new Set([
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'CapsLock',
+  'Tab',
+  'ContextMenu',
+  'Dead',
+  'Unidentified',
+]);
+
+function normalizeShortcutKey(event: KeyboardEvent): string | null {
+  if (event.code === 'Space' || event.key === ' ') return null;
+  if (IGNORED_BIND_KEYS.has(event.key)) return null;
+  return event.key.length === 1 ? event.key.toLowerCase() : event.key;
+}
+
+function formatShortcutKey(key: string): string {
+  switch (key) {
+    case 'ArrowLeft':
+      return '←';
+    case 'ArrowUp':
+      return '↑';
+    case 'ArrowDown':
+      return '↓';
+    case 'ArrowRight':
+      return '→';
+    case 'Enter':
+      return '↵';
+    case 'Backspace':
+      return '⌫';
+    default:
+      return key.length === 1 ? key.toUpperCase() : key;
+  }
+}
+
+function loadRepShortcuts(): RepShortcutMap {
+  try {
+    const raw = localStorage.getItem(REP_SHORTCUTS_KEY);
+    if (!raw) return { ...DEFAULT_REP_SHORTCUTS };
+    const parsed = JSON.parse(raw) as Partial<RepShortcutMap>;
+    const valid = (v: unknown, fallback: string) =>
+      typeof v === 'string' && v.trim().length > 0 && v !== ' ' ? v : fallback;
+    return {
+      again: valid(parsed.again, DEFAULT_REP_SHORTCUTS.again),
+      hard: valid(parsed.hard, DEFAULT_REP_SHORTCUTS.hard),
+      good: valid(parsed.good, DEFAULT_REP_SHORTCUTS.good),
+      easy: valid(parsed.easy, DEFAULT_REP_SHORTCUTS.easy),
+    };
+  } catch {
+    return { ...DEFAULT_REP_SHORTCUTS };
+  }
+}
+
+function saveRepShortcuts(map: RepShortcutMap): void {
+  try {
+    localStorage.setItem(REP_SHORTCUTS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function loadTextAlign(): TextAlign {
   try {
@@ -100,10 +173,29 @@ export function RepetitiveStudyView({
   const [backFontSize, setBackFontSize] = useState<number>(() =>
     loadFontSize(BACK_FONT_SIZE_KEY, 24),
   );
+  const [shortcuts, setShortcuts] = useState<RepShortcutMap>(loadRepShortcuts);
+  const [listeningRating, setListeningRating] = useState<RepetitiveRating | null>(null);
+  const [armedRating, setArmedRating] = useState<RepetitiveRating | null>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 390,
   );
   const leaveTimerRef = useRef<number | null>(null);
+  const menuWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      setListeningRating(null);
+      return;
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+        setListeningRating(null);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [menuOpen]);
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
@@ -155,6 +247,7 @@ export function RepetitiveStudyView({
 
   const handleRate = (rating: RepetitiveRating) => {
     if (!currentCard || leaving || roundDone) return;
+    setArmedRating(null);
     setLeaving(true);
     const cardKey = repCardKey(currentCard.sourceDeckId!, currentCard.sourceCardIndex!);
     const wasLapsed = lapsedKeys.has(cardKey);
@@ -212,27 +305,96 @@ export function RepetitiveStudyView({
     setFlipped((f) => !f);
   };
 
+  const shortcutsRef = useRef(shortcuts);
+  shortcutsRef.current = shortcuts;
+  const listeningRef = useRef(listeningRating);
+  listeningRef.current = listeningRating;
+  const armedRef = useRef(armedRating);
+  armedRef.current = armedRating;
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
+
+  const isDefaultShortcuts =
+    shortcuts.again === DEFAULT_REP_SHORTCUTS.again &&
+    shortcuts.hard === DEFAULT_REP_SHORTCUTS.hard &&
+    shortcuts.good === DEFAULT_REP_SHORTCUTS.good &&
+    shortcuts.easy === DEFAULT_REP_SHORTCUTS.easy;
+
+  const handleResetShortcuts = () => {
+    const reset = { ...DEFAULT_REP_SHORTCUTS };
+    setShortcuts(reset);
+    saveRepShortcuts(reset);
+    setListeningRating(null);
+  };
+
   useEffect(() => {
     if (roundDone) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      // In-session key-rebinding capture mode
+      const targetRating = listeningRef.current;
+      if (targetRating) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Escape') {
+          setListeningRating(null);
+          return;
+        }
+        const nextKey = normalizeShortcutKey(event);
+        if (!nextKey) return;
+        setShortcuts((prev) => {
+          const next = { ...prev };
+          const oldKey = prev[targetRating];
+          // If another rating already uses nextKey, swap cleanly so bindings stay unique
+          (Object.keys(next) as RepetitiveRating[]).forEach((r) => {
+            if (r !== targetRating && next[r] === nextKey) {
+              next[r] = oldKey;
+            }
+          });
+          next[targetRating] = nextKey;
+          saveRepShortcuts(next);
+          return next;
+        });
+        setListeningRating(null);
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (event.repeat) return;
+
+      if (event.key === 'Escape' && armedRef.current !== null) {
+        event.preventDefault();
+        setArmedRating(null);
+        return;
+      }
+
       if (event.code === 'Space') {
         event.preventDefault();
         handleFlipRef.current();
-      } else if (event.key === '1') {
-        event.preventDefault();
-        handleRateRef.current('again');
-      } else if (event.key === '2') {
-        event.preventDefault();
-        handleRateRef.current('hard');
-      } else if (event.key === '3') {
-        event.preventDefault();
-        handleRateRef.current('good');
-      } else if (event.key === '4') {
-        event.preventDefault();
-        handleRateRef.current('easy');
+        return;
+      }
+
+      if (leavingRef.current) return;
+      const pressed = normalizeShortcutKey(event);
+      if (!pressed) return;
+      const map = shortcutsRef.current;
+      let matched: RepetitiveRating | null = null;
+      if (pressed === map.again) matched = 'again';
+      else if (pressed === map.hard) matched = 'hard';
+      else if (pressed === map.good) matched = 'good';
+      else if (pressed === map.easy) matched = 'easy';
+
+      if (!matched) return;
+      event.preventDefault();
+      if (armedRef.current === matched) {
+        armedRef.current = null;
+        setArmedRating(null);
+        handleRateRef.current(matched);
+      } else {
+        armedRef.current = matched;
+        setArmedRating(matched);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -372,7 +534,7 @@ export function RepetitiveStudyView({
             >
               {soundMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
             </button>
-            <div className="relative">
+            <div ref={menuWrapRef} className="relative">
               <button
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-label="Options"
@@ -382,7 +544,7 @@ export function RepetitiveStudyView({
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                <div className="absolute right-0 top-12 z-30 w-56 overflow-hidden rounded-2xl border border-white/10 bg-[#242529]/95 p-1.5 shadow-2xl backdrop-blur-xl">
                   <div className="px-2.5 pb-1 pt-2">
                     <span className="mb-1.5 block text-[11px] font-medium text-[#8E8E93]">Card style</span>
                     <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/[.08] bg-[#18191C] p-1">
@@ -451,6 +613,53 @@ export function RepetitiveStudyView({
                       }
                       className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.12] accent-[#F3F3F3]"
                     />
+                  </div>
+
+                  {/* Customizable Keyboard Shortcuts */}
+                  <div className="border-t border-white/[0.08] px-2.5 pb-2 pt-2">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-[#8E8E93]">Shortcuts</span>
+                      {!isDefaultShortcuts && (
+                        <button
+                          type="button"
+                          onClick={handleResetShortcuts}
+                          className="text-[10px] text-[#9EC5E5] transition-colors hover:text-white"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(
+                        [
+                          { rating: 'again', label: 'Again' },
+                          { rating: 'hard', label: 'Hard' },
+                          { rating: 'good', label: 'Good' },
+                          { rating: 'easy', label: 'Easy' },
+                        ] as const
+                      ).map(({ rating, label }) => {
+                        const listening = listeningRating === rating;
+                        return (
+                          <button
+                            key={rating}
+                            type="button"
+                            onClick={() =>
+                              setListeningRating((cur) => (cur === rating ? null : rating))
+                            }
+                            className={`flex h-7 items-center justify-between rounded-lg border px-2 text-[11px] transition-colors ${
+                              listening
+                                ? 'border-[#F3F3F3]/60 bg-white/[0.14] text-[#F3F3F3]'
+                                : 'border-white/[0.07] bg-[#18191C] text-[#B8B8BF] hover:border-white/[0.16] hover:text-white'
+                            }`}
+                          >
+                            <span>{label}</span>
+                            <kbd className="font-sans text-[11px] font-semibold text-[#F3F3F3]">
+                              {listening ? 'Press…' : formatShortcutKey(shortcuts[rating])}
+                            </kbd>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               )}
@@ -594,8 +803,19 @@ export function RepetitiveStudyView({
           <button
             type="button"
             onClick={() => handleRate('again')}
-            className="flex flex-col items-center justify-center rounded-xl border border-[#d77f78]/30 bg-[#3a2728]/85 py-2.5 text-[#e6a39d] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#4a2d2e] active:scale-95"
+            className={`relative flex flex-col items-center justify-center rounded-xl border py-2.5 text-[#e6a39d] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[transform,background-color,border-color,box-shadow] duration-150 active:scale-95 ${
+              armedRating === 'again'
+                ? '-translate-y-0.5 border-[#e6a39d] bg-[#523234] ring-2 ring-[#e6a39d]/45'
+                : 'border-[#d77f78]/30 bg-[#3a2728]/85 hover:bg-[#4a2d2e]'
+            }`}
           >
+            <kbd
+              className={`pointer-events-none absolute right-2 top-1.5 hidden font-sans text-[10px] sm:inline ${
+                armedRating === 'again' ? 'font-semibold opacity-100' : 'opacity-45'
+              }`}
+            >
+              {formatShortcutKey(shortcuts.again)}
+            </kbd>
             <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium">
               <RotateCcw size={12} className="hidden sm:inline" />
               Again
@@ -606,8 +826,19 @@ export function RepetitiveStudyView({
           <button
             type="button"
             onClick={() => handleRate('hard')}
-            className="flex flex-col items-center justify-center rounded-xl border border-[#E5C687]/30 bg-[#382f1e]/85 py-2.5 text-[#E5C687] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#483b24] active:scale-95"
+            className={`relative flex flex-col items-center justify-center rounded-xl border py-2.5 text-[#E5C687] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[transform,background-color,border-color,box-shadow] duration-150 active:scale-95 ${
+              armedRating === 'hard'
+                ? '-translate-y-0.5 border-[#E5C687] bg-[#4e3f24] ring-2 ring-[#E5C687]/45'
+                : 'border-[#E5C687]/30 bg-[#382f1e]/85 hover:bg-[#483b24]'
+            }`}
           >
+            <kbd
+              className={`pointer-events-none absolute right-2 top-1.5 hidden font-sans text-[10px] sm:inline ${
+                armedRating === 'hard' ? 'font-semibold opacity-100' : 'opacity-45'
+              }`}
+            >
+              {formatShortcutKey(shortcuts.hard)}
+            </kbd>
             <span className="text-xs sm:text-sm font-medium">Hard</span>
             <span className="mt-0.5 text-[10px] tabular-nums opacity-70">+{hardOffset} rnd</span>
           </button>
@@ -615,8 +846,19 @@ export function RepetitiveStudyView({
           <button
             type="button"
             onClick={() => handleRate('good')}
-            className="flex flex-col items-center justify-center rounded-xl border border-[#A3C9A8]/30 bg-[#26342b]/85 py-2.5 text-[#B8D9BC] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#2e4234] active:scale-95"
+            className={`relative flex flex-col items-center justify-center rounded-xl border py-2.5 text-[#B8D9BC] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[transform,background-color,border-color,box-shadow] duration-150 active:scale-95 ${
+              armedRating === 'good'
+                ? '-translate-y-0.5 border-[#A3C9A8] bg-[#334b3a] ring-2 ring-[#A3C9A8]/45'
+                : 'border-[#A3C9A8]/30 bg-[#26342b]/85 hover:bg-[#2e4234]'
+            }`}
           >
+            <kbd
+              className={`pointer-events-none absolute right-2 top-1.5 hidden font-sans text-[10px] sm:inline ${
+                armedRating === 'good' ? 'font-semibold opacity-100' : 'opacity-45'
+              }`}
+            >
+              {formatShortcutKey(shortcuts.good)}
+            </kbd>
             <span className="text-xs sm:text-sm font-medium">Good</span>
             <span className="mt-0.5 text-[10px] tabular-nums opacity-70">+{goodOffset} rnd</span>
           </button>
@@ -624,8 +866,19 @@ export function RepetitiveStudyView({
           <button
             type="button"
             onClick={() => handleRate('easy')}
-            className="flex flex-col items-center justify-center rounded-xl border border-[#9EC5E5]/30 bg-[#1e2d3f]/85 py-2.5 text-[#9EC5E5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:bg-[#253952] active:scale-95"
+            className={`relative flex flex-col items-center justify-center rounded-xl border py-2.5 text-[#9EC5E5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-[transform,background-color,border-color,box-shadow] duration-150 active:scale-95 ${
+              armedRating === 'easy'
+                ? '-translate-y-0.5 border-[#9EC5E5] bg-[#28405c] ring-2 ring-[#9EC5E5]/45'
+                : 'border-[#9EC5E5]/30 bg-[#1e2d3f]/85 hover:bg-[#253952]'
+            }`}
           >
+            <kbd
+              className={`pointer-events-none absolute right-2 top-1.5 hidden font-sans text-[10px] sm:inline ${
+                armedRating === 'easy' ? 'font-semibold opacity-100' : 'opacity-45'
+              }`}
+            >
+              {formatShortcutKey(shortcuts.easy)}
+            </kbd>
             <span className="text-xs sm:text-sm font-medium">Easy</span>
             <span className="mt-0.5 text-[10px] tabular-nums opacity-70">+{easyOffset} rnd</span>
           </button>

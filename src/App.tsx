@@ -437,6 +437,9 @@ function App() {
   const tombstonesRef = useRef<SyncTombstones>(loadSyncTombstones());
   const syncInFlightRef = useRef(false);
   const applyingRemoteRef = useRef(false);
+  const syncDirtyRef = useRef(false);
+  const didMountSyncWatchRef = useRef(false);
+  const syncNowRef = useRef<(() => void) | null>(null);
   const autoSyncTimerRef = useRef<number | null>(null);
   const latestDataRef = useRef({ decks, repetitiveSets, sessions, history });
   latestDataRef.current = { decks, repetitiveSets, sessions, history };
@@ -1084,6 +1087,7 @@ function App() {
       );
       setStreak(completeStudySession());
       window.setTimeout(() => sound.playComplete(), 120);
+      window.setTimeout(() => syncNowRef.current?.(), 350);
     },
     [activeRepSetId],
   );
@@ -1245,6 +1249,7 @@ function App() {
         const merged = remotePayload ? mergeSyncPayloads(baseLocal, remotePayload) : baseLocal;
         applyMergedSyncPayload(merged);
         await fb.pushUserSyncDoc(uid, merged);
+        syncDirtyRef.current = false;
         saveLastSyncUid(uid);
         const now = Date.now();
         setLastSyncedAt(now);
@@ -1291,21 +1296,56 @@ function App() {
     }
   }, [isOnline, syncUser, syncNow]);
 
-  // Debounced auto-sync (3s) when signed-in user makes changes online
+  syncNowRef.current = () => {
+    if (syncUser) void syncNow(syncUser.uid);
+  };
+
+  // Mark local changes dirty; defer cloud sync while actively answering cards to save quota & battery
+  useEffect(() => {
+    if (!didMountSyncWatchRef.current) {
+      didMountSyncWatchRef.current = true;
+      return;
+    }
+    if (applyingRemoteRef.current) return;
+    syncDirtyRef.current = true;
+  }, [decks, repetitiveSets, sessions, history, streak]);
+
   useEffect(() => {
     if (!syncUser || !isOnline || applyingRemoteRef.current) return;
+    if (view === 'study' || view === 'repetitive') return;
+    if (!syncDirtyRef.current) return;
+
     if (autoSyncTimerRef.current !== null) window.clearTimeout(autoSyncTimerRef.current);
     autoSyncTimerRef.current = window.setTimeout(() => {
       autoSyncTimerRef.current = null;
-      void syncNow(syncUser.uid);
-    }, 3000);
+      if (syncDirtyRef.current) void syncNow(syncUser.uid);
+    }, 1500);
     return () => {
       if (autoSyncTimerRef.current !== null) {
         window.clearTimeout(autoSyncTimerRef.current);
         autoSyncTimerRef.current = null;
       }
     };
-  }, [decks, repetitiveSets, sessions, history, streak, syncUser, isOnline, syncNow]);
+  }, [view, decks, repetitiveSets, sessions, history, streak, syncUser, isOnline, syncNow]);
+
+  // Flush any pending mid-session progress when user backgrounds the app or closes the tab
+  useEffect(() => {
+    if (!syncUser) return;
+    const flushOnHide = () => {
+      if (document.visibilityState === 'hidden' && syncDirtyRef.current) {
+        void syncNow(syncUser.uid);
+      }
+    };
+    const flushOnPageHide = () => {
+      if (syncDirtyRef.current) void syncNow(syncUser.uid);
+    };
+    document.addEventListener('visibilitychange', flushOnHide);
+    window.addEventListener('pagehide', flushOnPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', flushOnHide);
+      window.removeEventListener('pagehide', flushOnPageHide);
+    };
+  }, [syncUser, syncNow]);
 
   const handleOpenSync = useCallback(() => {
     if (FIREBASE_CONFIGURED && !authBooted) setAuthBooted(true);
