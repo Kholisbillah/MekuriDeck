@@ -52,12 +52,15 @@ export type SessionHistoryItem = {
 };
 
 export type RepetitiveRating = 'again' | 'hard' | 'good' | 'easy';
+export type RepetitiveCardPhase = 'new' | 'learning' | 'review';
 
 export type RepetitiveCardState = {
   status: 'new' | RepetitiveRating;
+  phase?: RepetitiveCardPhase;
   dueRound: number;
   reps: number;
   streak?: number;
+  interval?: number;
 };
 
 export type RepetitiveSet = {
