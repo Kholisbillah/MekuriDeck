@@ -1,6 +1,6 @@
 const STREAK_KEY = 'kado-study-streak';
 
-type StoredStreak = {
+export type StoredStreak = {
   streak: number;
   lastActiveDate: string | null;
   reviewDate: string | null;
@@ -63,6 +63,13 @@ const normalizedStreak = (): StoredStreak => {
 export const getStreakState = (): StreakState => {
   const saved = normalizedStreak();
   return { streak: saved.streak, studiedToday: saved.lastActiveDate === today() };
+};
+
+export const getRawStreak = (): StoredStreak => normalizedStreak();
+
+export const applyRawStreak = (next: StoredStreak): StreakState => {
+  writeStreak(next);
+  return getStreakState();
 };
 
 const markActiveToday = (saved: StoredStreak, date: string): StoredStreak => {

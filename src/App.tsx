@@ -5,7 +5,26 @@ import { HomeView } from './HomeView';
 import type { Answer } from './StudyView';
 import type { Summary } from './SummaryView';
 import sound from './sound';
-import { completeStudySession, getStreakState, recordStudyReview, type StreakState } from './streak';
+import {
+  applyRawStreak,
+  completeStudySession,
+  getRawStreak,
+  getStreakState,
+  recordStudyReview,
+  type StreakState,
+} from './streak';
+import {
+  AUTH_HINT_KEY,
+  loadLastSyncedAt,
+  loadSyncTombstones,
+  mergeSyncPayloads,
+  saveLastSyncedAt,
+  saveSyncTombstones,
+  type SyncPayload,
+  type SyncStatus,
+  type SyncTombstones,
+  type SyncUser,
+} from './sync';
 import {
   applyRepetitiveRating,
   buildRepetitiveBatch,
@@ -29,13 +48,45 @@ import type {
 const DeckModal = lazy(() => import('./DeckModal').then((m) => ({ default: m.DeckModal })));
 const HistoryModal = lazy(() => import('./HistoryModal').then((m) => ({ default: m.HistoryModal })));
 const RepetitiveModal = lazy(() => import('./RepetitiveModal').then((m) => ({ default: m.RepetitiveModal })));
+const SyncModal = lazy(() => import('./SyncModal').then((m) => ({ default: m.SyncModal })));
 const RepetitiveStudyView = lazy(() => import('./RepetitiveStudyView').then((m) => ({ default: m.RepetitiveStudyView })));
 const StudyView = lazy(() => import('./StudyView').then((m) => ({ default: m.StudyView })));
 const ListView = lazy(() => import('./ListView').then((m) => ({ default: m.ListView })));
 const SummaryView = lazy(() => import('./SummaryView').then((m) => ({ default: m.SummaryView })));
 
+type FirebaseModule = typeof import('./firebase');
+let firebaseModulePromise: Promise<FirebaseModule> | null = null;
+function loadFirebase(): Promise<FirebaseModule> {
+  if (!firebaseModulePromise) firebaseModulePromise = import('./firebase');
+  return firebaseModulePromise;
+}
+
+const FIREBASE_CONFIGURED = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY &&
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN &&
+    import.meta.env.VITE_FIREBASE_PROJECT_ID &&
+    import.meta.env.VITE_FIREBASE_APP_ID,
+);
+
+function hasAuthHint(): boolean {
+  try {
+    return localStorage.getItem(AUTH_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setAuthHint(active: boolean): void {
+  try {
+    if (active) localStorage.setItem(AUTH_HINT_KEY, '1');
+    else localStorage.removeItem(AUTH_HINT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 type View = 'home' | 'study' | 'summary' | 'list' | 'repetitive';
-type Modal = 'new' | 'edit' | 'card' | 'history' | 'repetitive' | null;
+type Modal = 'new' | 'edit' | 'card' | 'history' | 'repetitive' | 'sync' | null;
 
 const STORAGE_KEY = 'kado-flashcards-decks';
 const DELETED_BUNDLED_KEY = 'kado-deleted-bundled-decks';
@@ -354,9 +405,23 @@ function App() {
     return initial === 'reveal' ? 'reveal' : 'flip';
   });
   const [streak, setStreak] = useState<StreakState>(() => getStreakState());
+  const [syncUser, setSyncUser] = useState<SyncUser | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [syncError, setSyncError] = useState('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(loadLastSyncedAt);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [authBooted, setAuthBooted] = useState<boolean>(() => FIREBASE_CONFIGURED && hasAuthHint());
   const sessionStartRef = useRef<number>(Date.now());
   const navTimerRef = useRef<number | null>(null);
   const activeHistoryIdRef = useRef<string | null>(null);
+  const tombstonesRef = useRef<SyncTombstones>(loadSyncTombstones());
+  const syncInFlightRef = useRef(false);
+  const applyingRemoteRef = useRef(false);
+  const autoSyncTimerRef = useRef<number | null>(null);
+  const latestDataRef = useRef({ decks, repetitiveSets, sessions, history });
+  latestDataRef.current = { decks, repetitiveSets, sessions, history };
 
   useEffect(() => () => {
     if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
@@ -724,6 +789,11 @@ function App() {
 
   const deleteDeck = useCallback((deck: Deck) => {
     if (!window.confirm(`Delete “${deck.title}”?`)) return;
+    tombstonesRef.current = {
+      ...tombstonesRef.current,
+      decks: { ...tombstonesRef.current.decks, [deck.id]: Date.now() },
+    };
+    saveSyncTombstones(tombstonesRef.current);
     if (deck.id.startsWith('bundled-')) {
       try {
         const deleted = loadDeletedBundledIds();
@@ -1023,8 +1093,204 @@ function App() {
 
   const handleDeleteRepSet = useCallback((setId: string) => {
     if (!window.confirm('Delete this repetitive set?')) return;
+    tombstonesRef.current = {
+      ...tombstonesRef.current,
+      repSets: { ...tombstonesRef.current.repSets, [setId]: Date.now() },
+    };
+    saveSyncTombstones(tombstonesRef.current);
     setRepetitiveSets((current) => current.filter((s) => s.id !== setId));
     setActiveRepSetId((current) => (current === setId ? null : current));
+  }, []);
+
+  // Track online/offline status for offline-first sync
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => {
+      setIsOnline(false);
+      setSyncStatus((s) => (s === 'syncing' ? 'offline' : s));
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const buildLocalSyncPayload = useCallback((): SyncPayload => {
+    const { decks: curDecks, repetitiveSets: curRep, sessions: curSessions, history: curHistory } =
+      latestDataRef.current;
+    const bundledMap = getBundledMap();
+    const deltaDecks = curDecks.filter((deck) => {
+      const bundled = bundledMap.get(deck.id);
+      return !bundled || !isDeckIdenticalToBundled(deck, bundled);
+    });
+    const deletedDeckIds: Record<string, number> = { ...tombstonesRef.current.decks };
+    for (const id of loadDeletedBundledIds()) {
+      if (!deletedDeckIds[id]) deletedDeckIds[id] = 1;
+    }
+    return {
+      v: 1,
+      updatedAt: Date.now(),
+      repetitiveSets: curRep,
+      deletedRepSetIds: { ...tombstonesRef.current.repSets },
+      deltaDecks,
+      deletedDeckIds,
+      sessions: curSessions,
+      history: curHistory.slice(0, MAX_HISTORY_ITEMS),
+      streak: getRawStreak(),
+    };
+  }, []);
+
+  const applyMergedSyncPayload = useCallback((merged: SyncPayload) => {
+    applyingRemoteRef.current = true;
+    try {
+      const bundled = getBundledDecks();
+      const deltaIds = new Set(merged.deltaDecks.map((d) => d.id));
+      const deletedBundled = Object.keys(merged.deletedDeckIds).filter((id) =>
+        id.startsWith('bundled-'),
+      );
+      try {
+        localStorage.setItem(DELETED_BUNDLED_KEY, JSON.stringify(deletedBundled));
+      } catch {
+        // ignore storage errors
+      }
+      const nextDecks = [
+        ...merged.deltaDecks,
+        ...bundled.filter((d) => !deltaIds.has(d.id) && !merged.deletedDeckIds[d.id]),
+      ];
+      tombstonesRef.current = {
+        repSets: merged.deletedRepSetIds,
+        decks: merged.deletedDeckIds,
+      };
+      saveSyncTombstones(tombstonesRef.current);
+      setDecks(nextDecks);
+      setRepetitiveSets(merged.repetitiveSets);
+      setSessions(merged.sessions);
+      setHistory(merged.history.slice(0, MAX_HISTORY_ITEMS));
+      setStreak(applyRawStreak(merged.streak));
+    } finally {
+      window.setTimeout(() => {
+        applyingRemoteRef.current = false;
+      }, 250);
+    }
+  }, []);
+
+  const syncNow = useCallback(
+    async (uidOverride?: string) => {
+      const uid = uidOverride ?? syncUser?.uid;
+      if (!uid || !FIREBASE_CONFIGURED) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setSyncStatus('offline');
+        return;
+      }
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      setSyncStatus('syncing');
+      setSyncError('');
+      try {
+        const fb = await loadFirebase();
+        const localPayload = buildLocalSyncPayload();
+        const remotePayload = await fb.pullUserSyncDoc(uid);
+        const merged = remotePayload
+          ? mergeSyncPayloads(localPayload, remotePayload)
+          : localPayload;
+        applyMergedSyncPayload(merged);
+        await fb.pushUserSyncDoc(uid, merged);
+        const now = Date.now();
+        setLastSyncedAt(now);
+        saveLastSyncedAt(now);
+        setSyncStatus('synced');
+      } catch (err) {
+        setSyncStatus('error');
+        setSyncError(err instanceof Error ? err.message : 'Sync failed. Try again when online.');
+      } finally {
+        syncInFlightRef.current = false;
+      }
+    },
+    [syncUser?.uid, buildLocalSyncPayload, applyMergedSyncPayload],
+  );
+
+  // Lazy-boot Firebase Auth only if previously signed in OR user opens Sync modal
+  useEffect(() => {
+    if (!FIREBASE_CONFIGURED || !authBooted) return;
+    let active = true;
+    let unsubscribe = () => {};
+    void loadFirebase().then((fb) => {
+      if (!active) return;
+      unsubscribe = fb.subscribeAuth((user) => {
+        setSyncUser(user);
+        setAuthHint(Boolean(user));
+        if (user) {
+          void syncNow(user.uid);
+        } else {
+          setSyncStatus('idle');
+          setSyncError('');
+        }
+      });
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [authBooted, syncNow]);
+
+  // Auto-sync immediately when connection comes back online
+  useEffect(() => {
+    if (isOnline && syncUser) {
+      void syncNow(syncUser.uid);
+    }
+  }, [isOnline, syncUser, syncNow]);
+
+  // Debounced auto-sync (3s) when signed-in user makes changes online
+  useEffect(() => {
+    if (!syncUser || !isOnline || applyingRemoteRef.current) return;
+    if (autoSyncTimerRef.current !== null) window.clearTimeout(autoSyncTimerRef.current);
+    autoSyncTimerRef.current = window.setTimeout(() => {
+      autoSyncTimerRef.current = null;
+      void syncNow(syncUser.uid);
+    }, 3000);
+    return () => {
+      if (autoSyncTimerRef.current !== null) {
+        window.clearTimeout(autoSyncTimerRef.current);
+        autoSyncTimerRef.current = null;
+      }
+    };
+  }, [decks, repetitiveSets, sessions, history, streak, syncUser, isOnline, syncNow]);
+
+  const handleOpenSync = useCallback(() => {
+    if (FIREBASE_CONFIGURED && !authBooted) setAuthBooted(true);
+    setModal('sync');
+  }, [authBooted]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthHint(true);
+    setAuthBooted(true);
+    const fb = await loadFirebase();
+    await fb.signInWithGoogle();
+  }, []);
+
+  const handleEmailSignIn = useCallback(async (email: string, password: string) => {
+    setAuthHint(true);
+    setAuthBooted(true);
+    const fb = await loadFirebase();
+    await fb.signInWithEmail(email, password);
+  }, []);
+
+  const handleEmailSignUp = useCallback(async (email: string, password: string) => {
+    setAuthHint(true);
+    setAuthBooted(true);
+    const fb = await loadFirebase();
+    await fb.signUpWithEmail(email, password);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    const fb = await loadFirebase();
+    await fb.signOutUser();
+    setAuthHint(false);
+    setSyncUser(null);
+    setSyncStatus('idle');
+    setSyncError('');
   }, []);
 
   if (view === 'repetitive' && activeRepSet && activeRepBatch) {
@@ -1159,10 +1425,14 @@ function App() {
         hasInProgressHistory={hasInProgressHistory}
         homeTab={homeTab}
         repetitiveSets={repetitiveSets}
+        syncUser={syncUser}
+        syncStatus={syncStatus}
+        isOnline={isOnline}
         onChangeHomeTab={setHomeTab}
         onSelectCategory={setCategory}
         onToggleSound={toggleSound}
         onChangeCardMode={handleChangeCardMode}
+        onOpenSync={handleOpenSync}
         onOpenHistory={() => setModal('history')}
         onOpenImport={() => setModal('new')}
         onOpenNewRepetitive={() => setModal('repetitive')}
@@ -1222,6 +1492,24 @@ function App() {
           <RepetitiveModal
             decks={decks}
             onCreate={handleCreateRepetitiveSet}
+            onClose={closeModal}
+          />
+        </Suspense>
+      )}
+      {modal === 'sync' && (
+        <Suspense fallback={null}>
+          <SyncModal
+            configured={FIREBASE_CONFIGURED}
+            user={syncUser}
+            status={syncStatus}
+            error={syncError}
+            lastSyncedAt={lastSyncedAt}
+            isOnline={isOnline}
+            onGoogleSignIn={handleGoogleSignIn}
+            onEmailSignIn={handleEmailSignIn}
+            onEmailSignUp={handleEmailSignUp}
+            onSyncNow={() => syncNow()}
+            onSignOut={handleSignOut}
             onClose={closeModal}
           />
         </Suspense>
