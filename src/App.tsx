@@ -1114,6 +1114,15 @@ function App() {
     );
   }, []);
 
+  const handleToggleActiveRepSwap = useCallback(() => {
+    if (!activeRepSetId) return;
+    setRepetitiveSets((current) =>
+      current.map((s) =>
+        s.id === activeRepSetId ? { ...s, swapped: !s.swapped, updatedAt: Date.now() } : s,
+      ),
+    );
+  }, [activeRepSetId]);
+
   const handleResetRepSet = useCallback((setId: string) => {
     if (!window.confirm('Reset all round progress for this repetitive set?')) return;
     setRepetitiveSets((current) =>
@@ -1395,6 +1404,7 @@ function App() {
           soundMuted={soundMuted}
           onToggleSound={toggleSound}
           onChangeCardMode={(mode) => handleChangeCardMode(mode)}
+          onToggleSwap={handleToggleActiveRepSwap}
           onRateCard={handleRateRepetitiveCard}
           onCompleteRound={handleCompleteRepetitiveRound}
           onStartNextRound={handleStartNextRepetitiveRound}

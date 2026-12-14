@@ -35,7 +35,7 @@
 ### Repetitive Mode
 | Key | Action |
 | :--- | :--- |
-| `Space` | Flip card / reveal answer |
+| `Space` | Flip card / reveal answer *(customizable in-session)* |
 | `←` / `↑` / `↓` / `→` | Rate **Again** / **Hard** / **Good** / **Easy** *(press once to select, twice to confirm; customizable in-session)* |
 
 ---

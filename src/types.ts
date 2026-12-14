@@ -69,6 +69,7 @@ export type RepetitiveSet = {
   deckIds: string[];
   batchSize: number;
   currentRound: number;
+  swapped?: boolean;
   cardStates: Record<string, RepetitiveCardState>;
   createdAt: number;
   updatedAt: number;

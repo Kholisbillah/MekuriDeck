@@ -134,6 +134,7 @@ function sanitizeRepetitiveSets(raw: unknown): RepetitiveSet[] {
       deckIds,
       batchSize,
       currentRound,
+      swapped: Boolean(rec.swapped),
       cardStates,
       createdAt,
       updatedAt,
