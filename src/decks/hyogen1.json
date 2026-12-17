@@ -1,0 +1,108 @@
+{
+  "title": "Hyogen JFT A2 (Inti)",
+  "category": "Hyogen JFT",
+  "accent": "sage",
+  "sticker": "book",
+  "cards": [
+    {
+      "front": "お疲れ様です（おつかれさまです）",
+      "back": "Terima kasih atas kerja kerasnya. Salam standar ke rekan kerja saat bertemu atau selesai bekerja."
+    },
+    {
+      "front": "お先に失礼します（おさきにしつれいします）",
+      "back": "Saya permisi pulang duluan. Diucapkan saat meninggalkan tempat kerja lebih dulu."
+    },
+    {
+      "front": "お邪魔します（おじゃまします）",
+      "back": "Permisi (mengganggu). Diucapkan saat masuk ke rumah atau ruangan orang lain."
+    },
+    {
+      "front": "お待たせしました（おまたせしました）",
+      "back": "Maaf sudah membuat menunggu. Dipakai saat datang terlambat atau selesai membuat orang menunggu."
+    },
+    {
+      "front": "ちょっとよろしいですか",
+      "back": "Permisi, ada waktu sebentar? Pembuka sopan sebelum bertanya atau berkonsultasi."
+    },
+    {
+      "front": "〜ていただけませんか",
+      "back": "Bisakah Anda tolong ~? Cara meminta bantuan yang sangat sopan."
+    },
+    {
+      "front": "もう少しゆっくり話していただけますか（もうすこしゆっくりはなしていただけますか）",
+      "back": "Bisakah berbicara sedikit lebih pelan? Dipakai saat lawan bicara terlalu cepat."
+    },
+    {
+      "front": "手伝いましょうか（てつだいましょうか）",
+      "back": "Mau saya bantu? Dipakai saat menawarkan bantuan."
+    },
+    {
+      "front": "助かります（たすかります）",
+      "back": "Saya sangat terbantu. Respons terima kasih saat ditolong orang lain."
+    },
+    {
+      "front": "ぜひお願いします（ぜひおねがいします）",
+      "back": "Ya, dengan senang hati! Dipakai untuk menerima ajakan atau tawaran."
+    },
+    {
+      "front": "けっこうです",
+      "back": "Tidak, terima kasih / sudah cukup. Penolakan sopan atas tawaran."
+    },
+    {
+      "front": "せっかくですが、ちょっと…",
+      "back": "Padahal sudah repot-repot menawarkan, tapi maaf... Penolakan halus untuk ajakan/tawaran."
+    },
+    {
+      "front": "その日はちょっと都合が悪くて…（そのひはちょっとつごうがわるくて…）",
+      "back": "Hari itu jadwal saya kurang memungkinkan... Cara sopan menolak ajakan."
+    },
+    {
+      "front": "申し訳ありません（もうしわけありません）",
+      "back": "Mohon maaf yang sebesar-besarnya. Permintaan maaf formal di tempat kerja."
+    },
+    {
+      "front": "ご迷惑をおかけしました（ごめいわくをおかけしました）",
+      "back": "Maaf sudah merepotkan Anda. Dipakai saat kesalahan kita menyusahkan orang lain."
+    },
+    {
+      "front": "とんでもないです",
+      "back": "Sama sekali tidak / tidak masalah. Respons merendah saat dipuji atau diberi ucapan terima kasih."
+    },
+    {
+      "front": "おかげさまで",
+      "back": "Berkat dukungan/doa Anda (baik). Jawaban sopan saat ditanya kabar atau kondisi."
+    },
+    {
+      "front": "お大事に（おだいじに）",
+      "back": "Semoga lekas sembuh. Diucapkan kepada orang yang sedang sakit atau cedera."
+    },
+    {
+      "front": "それは大変でしたね（それはたいへんでしたね）",
+      "back": "Pasti berat sekali ya. Ungkapan empati saat mendengar masalah orang lain."
+    },
+    {
+      "front": "こちらで召し上がりますか（こちらでめしあがりますか）",
+      "back": "Mau makan di sini? Pertanyaan standar staf kafe atau restoran cepat saji."
+    },
+    {
+      "front": "持ち帰りでお願いします（もちかえりでおねがいします）",
+      "back": "Tolong dibungkus / dibawa pulang. Jawaban saat pesan makanan take-away."
+    },
+    {
+      "front": "温めますか（あたためますか）",
+      "back": "Mau dihangatkan? Pertanyaan kasir konbini saat membeli bento/makanan."
+    },
+    {
+      "front": "別々でお願いします（べつべつでおねがいします）",
+      "back": "Bayarnya dipisah ya. Dipakai saat ingin split bill di kasir."
+    },
+    {
+      "front": "ただいま席を外しております（ただいませきをはずしております）",
+      "back": "Saat ini yang bersangkutan sedang tidak di meja. Jawaban standar telepon kantor."
+    },
+    {
+      "front": "かしこまりました",
+      "back": "Baik, dimengerti / siap dilaksanakan. Respons sangat sopan dari staf atau bawahan."
+    }
+  ]
+}
